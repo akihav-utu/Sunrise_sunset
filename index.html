@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sunrise, sunset, polar night and midnight sun</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root {
+    --night: #3B4A6B; --day: #C98A0C; --rise: #B85C00; --set: #2166AC; --noon: #666666;
+    --season: #26834A; --dst: #B22222;
+    --ink: #1f2328; --muted: #5f6670; --line: #d8dde3; --bg: #f6f7f9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--ink); background: var(--bg);
+  }
+  header { padding: 18px 24px 8px; }
+  h1 { margin: 0; font-size: 22px; }
+  header p { margin: 4px 0 0; color: var(--muted); }
+  header p.credit { font-size: 13px; font-style: italic; }
+  .attrib { margin: 2px 0 0; font-size: 11.5px; }
+  .attrib a, #credits a { color: #2b5c9e; }
+  #credits { font-size: 12.5px; color: var(--muted); }
+  #credits h2 { font-size: 15px; color: var(--ink); margin: 0 0 6px; }
+  #credits ul { margin: 4px 0 8px; padding-left: 18px; }
+  #credits li { margin: 3px 0; }
+  #credits p { margin: 6px 0; }
+  .tw-civil { --c: #DCE6F4; } .tw-naut { --c: #B4C6E4; } .tw-astro { --c: #8CA3CF; } .tw-night { --c: #6A80B0; }
+  main {
+    display: grid; grid-template-columns: var(--leftw, 410px) 14px minmax(0, 1fr);
+    gap: 0 6px; padding: 12px 24px 24px; align-items: start;
+  }
+  /* Movable border between the columns */
+  .splitter {
+    align-self: stretch; cursor: col-resize; position: relative; touch-action: none;
+    border-radius: 6px; outline: none;
+  }
+  .splitter::before {               /* the line */
+    content: ""; position: absolute; top: 0; bottom: 0; left: 6px; width: 2px;
+    background: var(--line); border-radius: 1px; transition: background .15s;
+  }
+  .splitter::after {                /* the grip, kept in view while scrolling */
+    content: ""; position: sticky; top: 45vh; display: block; margin: 0 auto;
+    width: 6px; height: 44px; border-radius: 3px; background: #c3cad3;
+    box-shadow: 0 0 0 3px var(--bg); transition: background .15s;
+  }
+  .splitter:hover::before, .splitter.dragging::before, .splitter:focus-visible::before { background: #7f9cc6; }
+  .splitter:hover::after, .splitter.dragging::after, .splitter:focus-visible::after { background: #5b7fb5; }
+  body.resizing { cursor: col-resize; user-select: none; }
+  body.resizing iframe, body.resizing #map { pointer-events: none; }
+  .area-polar { overflow-x: auto; }
+  .col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  #chart { display: block; width: 100%; height: auto; }
+  .area-polar table { font-size: 13px; }
+  .area-polar th, .area-polar td { padding: 5px 4px; white-space: nowrap; }
+  .area-polar .summary { gap: 6px; }
+  .area-polar .stat span { font-size: 12px; line-height: 1.3; }
+  @media (max-width: 1000px) {
+    main { grid-template-columns: 1fr; gap: 18px; }
+    .col { display: contents; }
+    .splitter { display: none; }
+    .area-loc { order: 1; } .area-sun { order: 2; } .area-polar { order: 3; } .area-credits { order: 4; }
+  }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+  .search { position: relative; z-index: 2000; display: flex; gap: 8px; margin-bottom: 10px; }
+  .search input { flex: 1; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+  #qres {
+    position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 2000; background: #fff;
+    border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+    max-height: 300px; overflow: auto; padding: 4px;
+  }
+  #qres button {
+    display: block; width: 100%; text-align: left; border: 0; border-radius: 5px; padding: 6px 8px;
+    white-space: normal; background: none;
+  }
+  #qres button:hover, #qres button:focus { background: #eef2f7; outline: none; }
+  #qres .sub { color: var(--muted); font-size: 12.5px; }
+  #map { height: 330px; border-radius: 8px; border: 1px solid var(--line); }
+  #map.offline { display: flex; align-items: center; justify-content: center; color: var(--muted); text-align: center; padding: 20px; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 14px; margin-top: 12px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 3px; }
+  input, select, button { font: inherit; }
+  input[type=number], input[type=text], select {
+    width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; min-width: 0;
+  }
+  .row { display: flex; gap: 8px; align-items: center; }
+  button {
+    padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer;
+    white-space: nowrap;
+  }
+  button:hover { background: #f0f2f5; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .presets button { font-size: 13px; padding: 4px 8px; }
+  .small { font-size: 12.5px; color: var(--muted); }
+  #status { min-height: 1.4em; }
+  #status.err { color: #a12020; }
+  h2 { font-size: 17px; margin: 0 0 8px; }
+  table { border-collapse: collapse; width: 100%; margin-top: 6px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  th { font-size: 13px; color: var(--muted); font-weight: 600; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+  .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 4px; }
+  .stat { background: var(--bg); border-radius: 8px; padding: 8px 10px; }
+  .stat b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 12.5px; color: var(--muted); }
+  svg text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #chart text { font-size: 11px; fill: var(--muted); }
+  details { margin-top: 14px; }
+  details p { margin: 6px 0; }
+  code { background: var(--bg); padding: 1px 4px; border-radius: 4px; }
+  .head3 { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; justify-content: space-between; }
+  .head3 .ctl { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+  /* Main chart: fits the window height by default; --scale from the size slider.
+     Height is kept between 340 px and 1100 px; width follows the 980:640 aspect. */
+  .area-sun { --scale: 1; }
+  #chart3 {
+    display: block; margin: 0 auto; height: auto;
+    width: min(100%, calc(clamp(340px, (100vh - 270px) * var(--scale), 1100px) * 980 / 640));
+  }
+  .sizer { display: flex; flex-direction: column; }
+  .sizer input { width: 150px; margin: 6px 0 4px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 2px; font-size: 13px; color: var(--muted); }
+  .legend i { display: inline-block; width: 22px; height: 0; border-top: 3px solid; vertical-align: 4px; margin-right: 6px; }
+  #chart3wrap { position: relative; }
+  #chart3 { cursor: crosshair; }
+  #tip3 {
+    position: absolute; pointer-events: none; z-index: 5; min-width: 190px;
+    background: rgba(255,255,255,0.97); border: 1px solid var(--line); border-radius: 7px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.12); padding: 7px 10px; font-size: 12.5px; line-height: 1.4;
+  }
+  #tip3 b { font-size: 13.5px; }
+  #tip3 .k { color: var(--muted); }
+  #tip3 .band { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: 0; border: 1px solid #b8c3d6; }
+  #events { columns: 2 340px; column-gap: 28px; margin-top: 8px; }
+  #events table { break-inside: avoid; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sunrise, sunset, polar night and midnight sun</h1>
+  <p>Click the map or type coordinates. Observer height and the mountains on the horizon both change the dates.</p>
+  <p class="credit">Created by Aki Havulinna and Claude</p>
+</header>
+
+<main>
+ <div class="col">
+  <!-- ======================= PANEL 1: location ======================= -->
+  <section class="card area-loc">
+    <div class="search">
+      <input id="q" type="text" placeholder="Search for a place, e.g. Kilpisjärvi or Tromsø" autocomplete="off">
+      <button id="qbtn">Search</button>
+      <div id="qres" hidden></div>
+    </div>
+    <div id="map"></div>
+
+    <div class="grid">
+      <div>
+        <label for="lat">Latitude (°, north +)</label>
+        <input id="lat" type="number" step="0.0001" min="-90" max="90" value="69.06">
+      </div>
+      <div>
+        <label for="lon">Longitude (°, east +)</label>
+        <input id="lon" type="number" step="0.0001" min="-180" max="180" value="20.54889">
+      </div>
+      <div>
+        <label for="elev">Observer height above the horizon (m)</label>
+        <div class="row">
+          <input id="elev" type="number" step="1" min="0" value="0">
+          <button id="lookup" title="Fetch ground elevation and time zone for this point">Look up</button>
+        </div>
+      </div>
+      <div>
+        <label for="horizon">Terrain horizon (°, + = mountains)</label>
+        <input id="horizon" type="number" step="0.1" min="-5" max="15" value="0">
+      </div>
+      <div>
+        <label for="year">Year</label>
+        <input id="year" type="number" step="1" min="1900" max="2100" value="2026">
+      </div>
+      <div>
+        <label for="tz">Time zone</label>
+        <select id="tz"></select>
+      </div>
+      <div class="wide" style="grid-column:1/-1">
+        <label class="small" style="display:flex;gap:6px;align-items:center;margin:0">
+          <input id="auto" type="checkbox" checked> When I click the map, look up the ground elevation and time zone and use that elevation as the height
+        </label>
+      </div>
+    </div>
+
+    <div class="presets" id="presets"></div>
+    <p id="status" class="small"></p>
+    <p class="small attrib">Elevation, time zones and place search:
+      <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>
+      (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>),
+      elevation from the Copernicus DEM GLO-90 · place names from
+      <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a>.
+      <a href="#credits">All credits</a></p>
+
+    <details>
+      <summary>How the height and horizon are used</summary>
+      <p>The sun counts as risen when its upper edge reaches the apparent horizon. The threshold altitude for the sun's centre is</p>
+      <p><code>h0 = −0.833° − 2.076°·√H / 60 + terrain</code></p>
+      <p>−0.833° covers standard refraction and the sun's radius. The √H term is the dip of the sea-level horizon seen from H metres up, with refraction included. It's right when the land toward the sun lies about H metres below you, for example on a coast or on a fell top above lowland. In a valley, set H to 0 (or your height above the valley floor) and enter the mountains as a positive terrain angle.</p>
+      <p>"Look up" gets the <em>ground elevation above sea level</em> and the time zone from Open-Meteo (Copernicus DEM). If that fails, it tries OpenTopoData and then Open-Elevation for the elevation. Ground elevation equals your height above the horizon only when the surroundings are near sea level, so check the number.</p>
+      <p>Twilight zones: civil twilight while the sun's centre is between h0 and −6°, nautical between −6° and −12°, astronomical between −12° and −18°, night below −18°. These limits are the standard ones and don't depend on the height or terrain settings.</p>
+      <p>Polar night: the sun's altitude at solar noon stays below h0. Midnight sun: its altitude at solar midnight stays above h0. Sunrise and sunset use the same h0. Solar positions use the low-precision Astronomical Almanac formulas, so times are good to about a minute and dates to about a day.</p>
+    </details>
+  </section>
+
+  <!-- ======================= PANEL 2: polar periods ======================= -->
+  <section class="card area-polar">
+    <h2 id="title">Results</h2>
+    <div class="small" id="params"></div>
+    <div class="summary" id="summary"></div>
+    <table>
+      <thead><tr><th>Period</th><th>Starts</th><th>Ends</th><th class="num">Days</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <h2 style="margin-top:16px;font-size:15px">Sun's altitude through the year</h2>
+    <div class="small">
+      <span class="swatch" style="background:var(--rise)"></span>at solar noon
+      &nbsp; <span class="swatch" style="background:var(--set)"></span>at solar midnight
+      &nbsp; <span class="swatch" style="background:#888;height:2px"></span>threshold h0
+    </div>
+    <svg id="chart" viewBox="0 0 380 240" width="100%" role="img" aria-label="Solar altitude chart"></svg>
+  </section>
+
+ </div>
+ <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" aria-label="Resize panels"
+      tabindex="0" title="Drag to resize · double-click to reset · arrow keys work too"></div>
+ <div class="col">
+  <!-- ======================= PANEL 3: sunrise / sunset ======================= -->
+  <section class="card area-sun">
+    <div class="head3">
+      <div>
+        <h2 id="title3" style="margin:0">Sunrise and sunset</h2>
+        <div class="small" id="sub3"></div>
+      </div>
+      <div class="ctl">
+        <div class="sizer">
+          <label for="csize">Chart size: <span id="csizeval">100%</span></label>
+          <input id="csize" type="range" min="60" max="150" step="5" value="100" title="100% = fit the window height; double-click to reset">
+        </div>
+        <div>
+          <label for="smooth">Moving average for fastest changes</label>
+          <select id="smooth">
+            <option value="1">none (1 day)</option>
+            <option value="3">3 days</option>
+            <option value="7" selected>7 days</option>
+            <option value="15">15 days</option>
+          </select>
+        </div>
+        <label class="small" style="display:flex;gap:6px;align-items:center;margin:0 0 7px">
+          <input id="twil" type="checkbox" checked> Twilight zones
+        </label>
+        <button id="dlsvg">Download SVG</button>
+        <button id="dlpng">Download PNG</button>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i style="border-color:var(--rise)"></i>Sunrise</span>
+      <span><i style="border-color:var(--set)"></i>Sunset</span>
+      <span><i style="border-color:var(--noon);border-top-style:dashed;border-top-width:2px"></i>Solar noon</span>
+      <span><i style="border-color:var(--season);border-top-style:dashed;border-top-width:2px"></i>Solstice / equinox</span>
+      <span><i style="border-color:var(--dst);border-top-style:dotted;border-top-width:3px"></i>DST change</span>
+      <span class="lg-polar"><span class="swatch" style="background:#3B4A6B;opacity:.35"></span>Polar night</span>
+      <span class="lg-polar"><span class="swatch" style="background:#E8A317;opacity:.45"></span>Midnight sun</span>
+      <span class="lg-tw"><span class="swatch" style="background:#DCE6F4;border:1px solid #c5d2e6"></span>Civil twilight (0 to −6°)</span>
+      <span class="lg-tw"><span class="swatch" style="background:#B4C6E4"></span>Nautical (−6 to −12°)</span>
+      <span class="lg-tw"><span class="swatch" style="background:#8CA3CF"></span>Astronomical (−12 to −18°)</span>
+      <span class="lg-tw"><span class="swatch" style="background:#6A80B0"></span>Night (below −18°)</span>
+    </div>
+    <div id="chart3wrap">
+      <svg id="chart3" viewBox="0 0 980 640" role="img" aria-label="Sunrise and sunset chart"></svg>
+      <div id="tip3" hidden></div>
+    </div>
+    <div id="events"></div>
+  </section>
+  <!-- ======================= Credits ======================= -->
+  <section class="card area-credits" id="credits">
+    <h2>Credits and licences</h2>
+    <p>© 2026 Aki Havulinna. Created by Aki Havulinna and Claude (Anthropic). Code released under the <a href="https://github.com/akihav-utu/Sunrise_sunset/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a> · <a href="https://github.com/akihav-utu/Sunrise_sunset" target="_blank" rel="noopener">source on GitHub</a>.</p>
+    <ul>
+      <li><b>Map library:</b> <a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a>
+        © Volodymyr Agafonkin and contributors, <a href="https://github.com/Leaflet/Leaflet/blob/main/LICENSE" target="_blank" rel="noopener">BSD 2-Clause licence</a>.</li>
+      <li><b>Map data:</b> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>,
+        available under the Open Database License (ODbL). Standard map tiles by the OpenStreetMap Foundation.</li>
+      <li><b>Terrain map:</b> style © <a href="https://opentopomap.org/" target="_blank" rel="noopener">OpenTopoMap</a>
+        (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA</a>);
+        map data © OpenStreetMap contributors, elevation from SRTM.</li>
+      <li><b>Esri World Topo map:</b> Tiles © Esri — Sources: Esri, HERE, Garmin, Intermap, increment P Corp., GEBCO, USGS, FAO, NPS,
+        NRCAN, GeoBase, IGN, Kadaster NL, Ordnance Survey, Esri Japan, METI, Esri China (Hong Kong), © OpenStreetMap contributors,
+        and the GIS User Community. Used under <a href="https://www.esri.com/en-us/legal/terms/full-master-agreement" target="_blank" rel="noopener">Esri's terms of use</a>.</li>
+      <li><b>Elevation, time zones and place search:</b> <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>,
+        data under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
+        (Zippenfenig, P. (2023). Open-Meteo.com Weather API. Zenodo. <a href="https://doi.org/10.5281/zenodo.7970649" target="_blank" rel="noopener">doi:10.5281/zenodo.7970649</a>).
+        The page uses the looked-up ground elevation as an observer height, which you can change.</li>
+      <li><b>Elevation model:</b> Copernicus DEM GLO-90 — produced using Copernicus WorldDEM-90 © DLR e.V. 2010–2014 and
+        © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.</li>
+      <li><b>Place names:</b> <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a>
+        (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), via Open-Meteo.</li>
+      <li><b>Fallback services, used only if Open-Meteo fails:</b>
+        <a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a> place search, data © OpenStreetMap contributors (ODbL);
+        <a href="https://www.opentopodata.org/" target="_blank" rel="noopener">OpenTopoData</a> with the
+        <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen terrain dataset</a>
+        (includes SRTM data courtesy of the U.S. Geological Survey, EU-DEM produced using Copernicus data and information funded by the European Union, and other sources);
+        <a href="https://open-elevation.com/" target="_blank" rel="noopener">Open-Elevation</a> (SRTM).</li>
+      <li><b>Astronomy:</b> low-precision solar coordinates from the <i>Astronomical Almanac</i> (U.S. Naval Observatory and
+        HM Nautical Almanac Office), computed in your browser. Times are good to about a minute and dates to about a day.</li>
+    </ul>
+    <p>The results are approximate and come without warranty. They are not for navigation or safety-critical use.</p>
+  </section>
+ </div>
+</main>
+
+
+<script>
+// ============================================================
+// Astronomy
+// ============================================================
+const RAD = Math.PI / 180, DAY = 86400000, HOUR = 3600000, J2000 = Date.UTC(2000, 0, 1, 12);   // J2000.0 = 2000-01-01 12:00 UTC
+
+// Low-precision solar coordinates (Astronomical Almanac).
+// n = days since J2000.0 (2000-01-01 12:00 UTC).
+function sunCoords(n) {
+  const g = (357.529 + 0.98560028 * n) * RAD;
+  const q = 280.459 + 0.98564736 * n;
+  const Ldeg = q + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g);
+  const L = Ldeg * RAD;
+  const e = (23.439 - 3.6e-7 * n) * RAD;
+  const RA = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)) / RAD;
+  return {
+    dec: Math.asin(Math.sin(e) * Math.sin(L)) / RAD,          // deg
+    eqt: (((q - RA) % 360 + 540) % 360 - 180) / 15,            // equation of time, hours
+    lambda: ((Ldeg % 360) + 360) % 360                         // ecliptic longitude, deg
+  };
+}
+const declination = n => sunCoords(n).dec;
+
+function thresholdAltitude(heightM, terrainDeg) {
+  return -0.833 - 2.076 * Math.sqrt(Math.max(0, heightM)) / 60 + terrainDeg;
+}
+
+// Solar noon, sunrise and sunset (UTC ms) for the date starting at dayUTC.
+// NaN when the sun does not cross h0 that day.
+function sunTimes(dayUTC, lat, lon, h0) {
+  const n0 = (dayUTC - J2000) / DAY, phi = lat * RAD, sh0 = Math.sin(h0 * RAD);
+  const transit = tUTC => 12 - lon / 15 - sunCoords(n0 + tUTC / 24).eqt;
+  let noon = transit(12 - lon / 15);
+  noon = transit(noon);
+  const event = sign => {
+    let t = noon;
+    for (let i = 0; i < 4; i++) {
+      const dec = sunCoords(n0 + t / 24).dec * RAD;
+      const c = (sh0 - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec));
+      if (c < -1 || c > 1) return NaN;
+      t = transit(t) + sign * Math.acos(c) / RAD / 15;
+    }
+    return dayUTC + t * HOUR;
+  };
+  return { noon: dayUTC + noon * HOUR, rise: event(-1), set: event(+1) };
+}
+
+// Daily noon/midnight altitudes from Jul 1 (year-1) to Jun 30 (year+1)
+function dailyAltitudes(lat, lon, year) {
+  const start = Date.UTC(year - 1, 6, 1), end = Date.UTC(year + 1, 5, 30);
+  const out = [];
+  for (let t = start; t <= end; t += DAY) {
+    const dec = declination((t - J2000) / DAY + 0.5 - lon / 360);
+    out.push({ t, noon: 90 - Math.abs(lat - dec), midnight: Math.abs(lat + dec) - 90 });
+  }
+  return out;
+}
+
+function runs(days, pred, type, year) {
+  const y0 = Date.UTC(year, 0, 1), y1 = Date.UTC(year, 11, 31), res = [];
+  let s = null;
+  days.forEach((d, i) => {
+    const on = pred(d);
+    if (on && s === null) s = i;
+    if ((!on || i === days.length - 1) && s !== null) {
+      const e = on ? i : i - 1, a = days[s].t, b = days[e].t;
+      if (b >= y0 && a <= y1) res.push({ type, start: a, end: b, days: e - s + 1,
+                                          openStart: s === 0, openEnd: e === days.length - 1 });
+      s = null;
+    }
+  });
+  return res;
+}
+
+function polarPeriods(lat, lon, year, h0) {
+  const days = dailyAltitudes(lat, lon, year);
+  const periods = [
+    ...runs(days, d => d.noon < h0, "Polar night", year),
+    ...runs(days, d => d.midnight > h0, "Midnight sun", year)
+  ].sort((a, b) => a.start - b.start);
+  return { days, periods };
+}
+
+// Solstices and equinoxes: when ecliptic longitude crosses 0/90/180/270
+function seasonsUTC(year) {
+  const names = ["March equinox", "June solstice", "September equinox", "December solstice"];
+  const targets = [0, 90, 180, 270], out = [];
+  const diff = (n, tgt) => ((sunCoords(n).lambda - tgt + 540) % 360) - 180;
+  let n = (Date.UTC(year, 0, 1) - J2000) / DAY;
+  const nEnd = (Date.UTC(year + 1, 0, 1) - J2000) / DAY;
+  for (; n < nEnd; n += 1) {
+    targets.forEach((tg, k) => {
+      const a = diff(n, tg), b = diff(n + 1, tg);
+      if (a < 0 && b >= 0) {
+        let lo = n, hi = n + 1;
+        for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; diff(m, tg) < 0 ? lo = m : hi = m; }
+        out.push({ event: names[k], t: J2000 + lo * DAY });
+      }
+    });
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+
+// ============================================================
+// Time zones
+// ============================================================
+const tzFormatters = {};
+function tzOffsetMs(t, tz) {           // offset of `tz` from UTC at instant t
+  let f = tzFormatters[tz];
+  if (!f) f = tzFormatters[tz] = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric",
+    hour: "numeric", minute: "numeric", second: "numeric" });
+  const p = {};
+  f.formatToParts(new Date(t)).forEach(x => p[x.type] = x.value);
+  const asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, (+p.hour) % 24, +p.minute, +p.second);
+  return asUTC - Math.floor(t / 1000) * 1000;
+}
+
+function fillTimeZones(selected) {
+  let zones = [];
+  try { zones = Intl.supportedValuesOf("timeZone"); } catch (e) { zones = []; }
+  const base = ["UTC", "Europe/Helsinki", "Europe/Oslo", "Europe/Stockholm", "Arctic/Longyearbyen"];
+  zones = Array.from(new Set(base.concat(zones, [selected]))).filter(Boolean).sort();
+  $("tz").innerHTML = zones.map(z => `<option${z === selected ? " selected" : ""}>${z}</option>`).join("");
+}
+function setTimeZone(tz) {
+  if (![...$("tz").options].some(o => o.value === tz)) fillTimeZones(tz);
+  $("tz").value = tz;
+}
+
+// ============================================================
+// UI helpers
+// ============================================================
+const $ = id => document.getElementById(id);
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const fmtDate = t => { const d = new Date(t); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+const fmtDM = t => { const d = new Date(t); return `${String(d.getUTCDate()).padStart(2, "0")} ${MON[d.getUTCMonth()]}`; };
+const fmtHM = h => {
+  if (!isFinite(h)) return "–";
+  let m = Math.round(h * 60); const neg = m < 0; m = ((m % 1440) + 1440) % 1440;
+  const s = String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+  return s + (h >= 24 ? " (+1 d)" : neg ? " (−1 d)" : "");
+};
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+let placeName = "Kilpisjärvi";
+
+function setStatus(msg, err = false) {
+  $("status").textContent = msg;
+  $("status").className = "small" + (err ? " err" : "");
+}
+
+// ============================================================
+// Elevation + time zone lookup
+// ============================================================
+async function fetchJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(new URL(url).host + ": HTTP " + r.status);
+  return r.json();
+}
+
+async function lookup({ setHeight = true } = {}) {
+  const lat = +$("lat").value, lon = +$("lon").value;
+  setStatus("Looking up elevation and time zone…");
+  const errors = [];
+  let elev = null, tz = null, source = null;
+
+  // 1) Open-Meteo: elevation + time zone in one call
+  try {
+    const j = await fetchJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+                              `&timezone=auto&forecast_days=1&daily=sunrise`);
+    if (isFinite(j.elevation)) { elev = j.elevation; source = "Open-Meteo"; }
+    if (j.timezone && j.timezone !== "GMT") tz = j.timezone;
+  } catch (e) { errors.push(e.message); }
+
+  // 2) Fallbacks for elevation
+  if (elev === null) {
+    try {
+      const j = await fetchJSON(`https://api.opentopodata.org/v1/mapzen?locations=${lat},${lon}`);
+      if (j.results && isFinite(j.results[0].elevation)) { elev = j.results[0].elevation; source = "OpenTopoData"; }
+    } catch (e) { errors.push(e.message); }
+  }
+  if (elev === null) {
+    try {
+      const j = await fetchJSON(`https://api.open-elevation.com/api/v1/lookup?locations=${lat},${lon}`);
+      if (j.results && isFinite(j.results[0].elevation)) { elev = j.results[0].elevation; source = "Open-Elevation"; }
+    } catch (e) { errors.push(e.message); }
+  }
+
+  const parts = [];
+  if (elev !== null) {
+    const z = Math.round(elev);
+    if (setHeight) $("elev").value = Math.max(0, z);
+    parts.push(`Ground elevation ${z} m a.s.l. (${source})` + (setHeight ? ", now used as the height." : "."));
+  }
+  if (tz) { setTimeZone(tz); parts.push(`Time zone ${tz}.`); }
+  if (elev !== null || tz) {
+    setStatus(parts.join(" ") + (elev !== null && elev > 50 && setHeight
+      ? " In a valley, lower the height and enter the mountains as a terrain angle instead." : ""));
+  } else {
+    setStatus("Lookup failed (" + errors.join("; ") + "). Type the height in and choose the time zone from the menu.", true);
+  }
+  update();
+}
+
+// ============================================================
+// Update everything
+// ============================================================
+function update() {
+  const lat = +$("lat").value, lon = +$("lon").value, year = Math.round(+$("year").value);
+  const H = +$("elev").value || 0, terr = +$("horizon").value || 0;
+  if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || !isFinite(year)) return;
+
+  const h0 = thresholdAltitude(H, terr);
+  const { days, periods } = polarPeriods(lat, lon, year, h0);
+
+  // ---- Panel 2
+  $("title").textContent = `Polar night and midnight sun, ${year}`;
+  $("params").textContent =
+    `${Math.abs(lat).toFixed(4)}°${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(4)}°${lon >= 0 ? "E" : "W"}` +
+    ` · height ${H} m · terrain ${terr}° · threshold h0 = ${h0.toFixed(3)}°`;
+
+  const y0 = Date.UTC(year, 0, 1), y1 = Date.UTC(year, 11, 31);
+  const inYear = days.filter(d => d.t >= y0 && d.t <= y1);
+  const nNight = inYear.filter(d => d.noon < h0).length;
+  const nSun = inYear.filter(d => d.midnight > h0).length;
+  $("summary").innerHTML = `
+    <div class="stat"><b>${nNight}</b><span>days of polar night in ${year}</span></div>
+    <div class="stat"><b>${nSun}</b><span>days of midnight sun in ${year}</span></div>
+    <div class="stat"><b>${inYear.length - nNight - nSun}</b><span>days with sunrise and sunset</span></div>`;
+
+  $("tbody").innerHTML = periods.length === 0
+    ? `<tr><td colspan="4" class="small">The sun rises and sets every day at this location.</td></tr>`
+    : periods.map(p => {
+        const col = p.type === "Polar night" ? "var(--night)" : "var(--day)";
+        const a = p.openStart ? "before " + fmtDate(p.start) : fmtDate(p.start);
+        const b = p.openEnd ? "after " + fmtDate(p.end) : fmtDate(p.end);
+        const n = (p.openStart || p.openEnd) ? "≥ " + p.days : p.days;
+        return `<tr><td><span class="swatch" style="background:${col}"></span>${p.type}</td>
+                <td>${a}</td><td>${b}</td><td class="num">${n}</td></tr>`;
+      }).join("");
+
+  drawAltitudeChart(inYear, periods, h0, year);
+
+  // ---- Panel 3
+  drawSunChart(lat, lon, year, h0, periods);
+}
+
+// ============================================================
+// Panel 2 chart
+// ============================================================
+function drawAltitudeChart(days, periods, h0, year) {
+  const W = 380, Hh = 240, m = { l: 34, r: 6, t: 8, b: 22 };
+  const pw = W - m.l - m.r, ph = Hh - m.t - m.b;
+  const y0 = Date.UTC(year, 0, 1), y1 = Date.UTC(year + 1, 0, 1);
+  const vals = days.flatMap(d => [d.noon, d.midnight]).concat([h0]);
+  const lo = Math.floor((Math.min(...vals) - 3) / 10) * 10, hi = Math.ceil((Math.max(...vals) + 3) / 10) * 10;
+  const X = t => m.l + (t - y0) / (y1 - y0) * pw, Y = v => m.t + (hi - v) / (hi - lo) * ph;
+  let s = "";
+  periods.forEach(p => {
+    const a = Math.max(p.start, y0), b = Math.min(p.end + DAY, y1);
+    s += `<rect x="${X(a)}" y="${m.t}" width="${X(b) - X(a)}" height="${ph}" fill="${p.type === "Polar night" ? "#3B4A6B" : "#E8A317"}" opacity="0.14"/>`;
+  });
+  // Twilight bands (sun's altitude ranges)
+  [[h0, -6, "#DCE6F4", "civil"], [-6, -12, "#B4C6E4", "nautical"], [-12, -18, "#8CA3CF", "astron."]].forEach(([a, b, c, name]) => {
+    const ya = Y(Math.min(a, hi)), yb = Y(Math.max(b, lo));
+    if (yb > ya) {
+      s += `<rect x="${m.l}" y="${ya}" width="${pw}" height="${yb - ya}" fill="${c}" opacity="0.55"/>`;
+      if (yb - ya > 9) s += `<text x="${m.l + 4}" y="${(ya + yb) / 2 + 3.5}" font-size="9.5">${name}</text>`;
+    }
+  });
+  for (let v = lo; v <= hi; v += 10) {
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eceff2"/>`;
+    s += `<text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v}°</text>`;
+  }
+  MONTHS.forEach((name, i) => {
+    const t = Date.UTC(year, i, 1);
+    s += `<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${m.t + ph}" stroke="#eceff2"/>`;
+    s += `<text x="${X(Date.UTC(year, i, 15))}" y="${Hh - 8}" text-anchor="middle">${name}</text>`;
+  });
+  s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(h0)}" y2="${Y(h0)}" stroke="#777" stroke-dasharray="5 4"/>`;
+  s += `<text x="${W - m.r - 4}" y="${Y(h0) - 5}" text-anchor="end">h0 = ${h0.toFixed(2)}°</text>`;
+  const path = key => days.map((d, i) => `${i ? "L" : "M"}${X(d.t + DAY / 2).toFixed(1)},${Y(d[key]).toFixed(1)}`).join("");
+  s += `<path d="${path("noon")}" fill="none" stroke="#B85C00" stroke-width="2"/>`;
+  s += `<path d="${path("midnight")}" fill="none" stroke="#2166AC" stroke-width="2"/>`;
+  s += `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="none" stroke="#d8dde3"/>`;
+  $("chart").innerHTML = s;
+}
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+// ============================================================
+// Panel 3: sunrise / sunset chart (port of the R script)
+// ============================================================
+const COL = { Sunrise: "#B85C00", Sunset: "#2166AC", noon: "#666666", Season: "#26834A",
+              DST: "#B22222", night: "#3B4A6B", day: "#E8A317", Polar: "#3B4A6B" };
+
+function computeSunYear(lat, lon, year, h0, tz, smooth) {
+  const pad = 20;
+  const start = Date.UTC(year, 0, 1) - pad * DAY, end = Date.UTC(year, 11, 31) + pad * DAY;
+  const rows = [];
+  for (let d = start; d <= end; d += DAY) {
+    const st = sunTimes(d, lat, lon, h0);
+    let rise = st.rise, set = st.set;
+    if (!isFinite(rise) || !isFinite(set)) { rise = NaN; set = NaN; }   // no lone points
+    const off = tzOffsetMs(st.noon, tz);
+    // Hours after local midnight of this date: >24 = after midnight, <0 = day before
+    const clock = t => isFinite(t) ? (t + tzOffsetMs(t, tz) - d) / HOUR : NaN;
+    rows.push({ d, rise: clock(rise), set: clock(set), noon: clock(st.noon),
+                riseUTC: rise, setUTC: set, off });
+  }
+  // Standard offset = smallest offset of the year (DST adds to it)
+  const stdOff = Math.min(...rows.map(r => r.off));
+  rows.forEach(r => {
+    r.riseStd = isFinite(r.riseUTC) ? (r.riseUTC + stdOff - r.d) / HOUR : NaN;
+    r.setStd = isFinite(r.setUTC) ? (r.setUTC + stdOff - r.d) / HOUR : NaN;
+  });
+  // Daily changes (min/day) in standard time, centred moving average
+  rows.forEach((r, i) => {
+    const p = rows[i - 1];
+    r.dRise = p ? 60 * (r.riseStd - p.riseStd) : NaN;
+    r.dSet = p ? 60 * (r.setStd - p.setStd) : NaN;
+  });
+  const half = Math.floor(smooth / 2);
+  rows.forEach((r, i) => {
+    const w = rows.slice(i - half, i + half + 1);
+    const mean = k => (w.length === 2 * half + 1 && w.every(x => isFinite(x[k])))
+      ? w.reduce((a, x) => a + x[k], 0) / w.length : NaN;
+    r.cRise = i - half >= 0 ? mean("dRise") : NaN;
+    r.cSet = i - half >= 0 ? mean("dSet") : NaN;
+  });
+  const y0 = Date.UTC(year, 0, 1), y1 = Date.UTC(year, 11, 31);
+  const sun = rows.filter(r => r.d >= y0 && r.d <= y1);
+
+  // DST transitions (offset at local midday changes)
+  const dst = [];
+  for (let i = 1; i < sun.length; i++) {
+    if (sun[i].off !== sun[i - 1].off) dst.push({
+      d: sun[i].d, dir: Math.sign(sun[i].off - sun[i - 1].off),
+      label: (sun[i].off > sun[i - 1].off ? "DST begins" : "DST ends") + "\n" + fmtDM(sun[i].d) });
+  }
+  // Solstices / equinoxes, as local dates
+  const seasons = seasonsUTC(year).map(s => {
+    const lt = s.t + tzOffsetMs(s.t, tz);
+    const d = Date.UTC(new Date(lt).getUTCFullYear(), new Date(lt).getUTCMonth(), new Date(lt).getUTCDate());
+    return { event: s.event, t: s.t, d, label: s.event + "\n" + fmtDM(d) };
+  });
+
+  // Extrema and fastest changes (ties -> middle date, as in R)
+  const ext = (key, dir) => {
+    const v = sun.map(r => r[key]).filter(isFinite);
+    if (!v.length) return null;
+    const target = dir === "max" ? Math.max(...v) : Math.min(...v);
+    const idx = sun.map((r, i) => Math.abs(r[key] - target) < 1e-9 ? i : -1).filter(i => i >= 0);
+    return sun[idx[Math.ceil(idx.length / 2) - 1]];
+  };
+  const events = [];
+  const add = (row, event, series, cat, rate) => {
+    if (!row) return;
+    const y = series === "Sunrise" ? row.rise : row.set;
+    events.push({ d: row.d, y, series, cat, event, rate,
+      label: event + "\n" + fmtDM(row.d) + (rate !== undefined ? "\n" + (rate >= 0 ? "+" : "−") + Math.abs(rate).toFixed(2) + " min/day" : "") });
+  };
+  add(ext("rise", "min"), "Earliest sunrise", "Sunrise", "ext");
+  add(ext("rise", "max"), "Latest sunrise", "Sunrise", "ext");
+  add(ext("set", "min"), "Earliest sunset", "Sunset", "ext");
+  add(ext("set", "max"), "Latest sunset", "Sunset", "ext");
+  let r;
+  r = ext("cRise", "min"); r && add(r, "Sunrise earlier", "Sunrise", "chg", r.cRise);
+  r = ext("cRise", "max"); r && add(r, "Sunrise later", "Sunrise", "chg", r.cRise);
+  r = ext("cSet", "min"); r && add(r, "Sunset earlier", "Sunset", "chg", r.cSet);
+  r = ext("cSet", "max"); r && add(r, "Sunset later", "Sunset", "chg", r.cSet);
+
+  return { sun, dst, seasons, events, stdOff };
+}
+
+// ---- Simple label placement (a small stand-in for ggrepel) ----
+const measureCtx = document.createElement("canvas").getContext("2d");
+function boxSize(label, fs) {
+  measureCtx.font = `${fs}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+  const lines = label.split("\n");
+  const w = Math.max(...lines.map(l => measureCtx.measureText(l).width));
+  return { w: w + 10, h: lines.length * fs * 1.15 + 6, lines };
+}
+const overlapArea = (a, b) =>
+  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
+  Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
+function placeLabel(item, obstacles, bounds) {
+  const { ax, ay, pref } = item, { w, h } = item.size;
+  let best = null;
+  const mults = [1, 1.35, 0.7, 1.8, 2.4, 3.2, 4.2];
+  const dxs = [0, -40, 40, -80, 80, -130, 130, -190, 190];
+  for (const sgn of [1, -1]) for (const mlt of mults) for (const dx of dxs) {
+    const cy = ay + pref * mlt * sgn, cx = ax + dx;
+    let x = cx - w / 2, y = cy - h / 2;
+    x = Math.min(Math.max(x, bounds.x0), bounds.x1 - w);
+    y = Math.min(Math.max(y, bounds.y0), bounds.y1 - h);
+    const box = { x, y, w, h };
+    let ov = 0;
+    for (const o of obstacles) ov += overlapArea(box, o);
+    // the label must not cover its own point
+    ov += overlapArea(box, { x: ax - 5, y: ay - 5, w: 10, h: 10 }) * 50;
+    const cost = ov * 40 + Math.abs(dx) * 0.6 + Math.abs(mlt - 1) * 30 + (sgn < 0 ? 120 : 0);
+    if (!best || cost < best.cost) best = { cost, box };
+    if (ov === 0 && cost < 1) break;
+  }
+  return best.box;
+}
+
+// Point where the line from box centre to (ax, ay) leaves the box
+function boxEdgePoint(b, ax, ay) {
+  const cx = b.x + b.w / 2, cy = b.y + b.h / 2, dx = ax - cx, dy = ay - cy;
+  if (dx === 0 && dy === 0) return [cx, cy];
+  const s = Math.min(Math.abs((b.w / 2) / (dx || 1e-9)), Math.abs((b.h / 2) / (dy || 1e-9)));
+  return [cx + dx * Math.min(s, 1), cy + dy * Math.min(s, 1)];
+}
+
+let lastSvg3 = "", lastW3 = 980, chart3State = null;
+
+function drawSunChart(lat, lon, year, h0, periods) {
+  const tz = $("tz").value || "UTC";
+  const smooth = +$("smooth").value;
+  const { sun, dst, seasons, events } = computeSunYear(lat, lon, year, h0, tz, smooth);
+
+  const W = 980, Hh = 640, m = { l: 58, r: 10, t: 12, b: 32 };
+  const pw = W - m.l - m.r, ph = Hh - m.t - m.b;
+  const y0d = Date.UTC(year, 0, 1), y1d = Date.UTC(year + 1, 0, 1);
+
+  // Vertical range (as in the R script)
+  const rises = sun.map(r => r.rise).filter(isFinite), sets = sun.map(r => r.set).filter(isFinite);
+  let lo = Math.min(1.5, rises.length ? Math.floor(Math.min(...rises)) - 0.5 : 1.5);
+  let hi = Math.max(23.5, sets.length ? Math.ceil(Math.max(...sets)) + 0.5 : 23.5);
+  if (periods.length) hi += 1.8;
+
+  const X = t => m.l + (t - y0d) / (y1d - y0d) * pw;
+  const Y = v => m.t + (hi - v) / (hi - lo) * ph;
+  const FS = 12;
+  let s = `<defs>${Object.entries(COL).map(([k, c]) =>
+    `<marker id="ar-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="${c}"/></marker>`).join("")}</defs>`;
+  s += `<rect x="0" y="0" width="${W}" height="${Hh}" fill="#fff"/>`;
+
+  const twilight = $("twil").checked;
+  document.querySelectorAll(".lg-tw").forEach(e => e.style.display = twilight ? "" : "none");
+
+  if (twilight) {
+    // Twilight zones: for each day, the sun's altitude at every clock time
+    // on the y-axis (3-min steps), coloured by band. Day = above h0, the
+    // same threshold as the sunrise/sunset curves.
+    const TW = ["#DCE6F4", "#B4C6E4", "#8CA3CF", "#6A80B0"];
+    const paths = ["", "", "", ""];
+    const step = 3 / 60, sphi = Math.sin(lat * RAD), cphi = Math.cos(lat * RAD);
+    sun.forEach(r => {
+      const c = sunCoords((r.d - J2000) / DAY + 0.5 - lon / 360);
+      const sd = Math.sin(c.dec * RAD), cd = Math.cos(c.dec * RAD);
+      const noonUTC = 12 - lon / 15 - c.eqt, offH = r.off / HOUR;
+      const x = X(r.d), w = X(r.d + DAY) - x + 0.4;
+      const band = y => {
+        const alt = Math.asin(sphi * sd + cphi * cd * Math.cos((y - offH - noonUTC) * 15 * RAD)) / RAD;
+        return alt >= h0 ? -1 : alt >= -6 ? 0 : alt >= -12 ? 1 : alt >= -18 ? 2 : 3;
+      };
+      let cur = band(lo), start = lo;
+      const flush = end => {
+        if (cur >= 0) {
+          const ya = Y(end), yb = Y(start);
+          paths[cur] += `M${x.toFixed(2)},${ya.toFixed(2)}h${w.toFixed(2)}V${yb.toFixed(2)}h${(-w).toFixed(2)}z`;
+        }
+      };
+      for (let y = lo + step; y < hi; y += step) {
+        const b = band(y);
+        if (b !== cur) { const mid = y - step / 2; flush(mid); cur = b; start = mid; }
+      }
+      flush(hi);
+    });
+    paths.forEach((d, i) => { if (d) s += `<path d="${d}" fill="${TW[i]}" shape-rendering="crispEdges"/>`; });
+    // Polar night / midnight sun: coloured bars along the top and bottom
+    // edges plus solid boundary lines, so the periods stay visible
+    periods.forEach(p => {
+      const a = Math.max(p.start, y0d), b = Math.min(p.end + DAY, y1d);
+      const col = p.type === "Polar night" ? "#2B3757" : "#E8A317", bar = 9;
+      [m.t, m.t + ph - bar].forEach(yb =>
+        s += `<rect x="${X(a)}" y="${yb}" width="${X(b) - X(a)}" height="${bar}" fill="${col}" stroke="#fff" stroke-width="0.8"/>`);
+      [p.start, p.end + DAY].forEach(t => {
+        if (t > y0d && t < y1d) s += `<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${m.t + ph}" stroke="${col}" stroke-width="1.6" stroke-opacity="0.9"/>`;
+      });
+    });
+  } else {
+    // Polar shading
+    periods.forEach(p => {
+      const a = Math.max(p.start, y0d), b = Math.min(p.end + DAY, y1d);
+      const col = p.type === "Polar night" ? COL.night : COL.day;
+      s += `<rect x="${X(a)}" y="${m.t}" width="${X(b) - X(a)}" height="${ph}" fill="${col}" opacity="${p.type === "Polar night" ? 0.13 : 0.16}"/>`;
+    });
+  }
+
+  // Grid
+  for (let v = 2 * Math.ceil(lo / 2); v <= hi; v += 2) {
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${twilight ? "#4a5260" : "#eceff2"}" stroke-opacity="${twilight ? 0.28 : 1}"/>`;
+    const hh = ((v % 24) + 24) % 24;
+    s += `<text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="#5f6670">${String(hh).padStart(2, "0")}:00</text>`;
+  }
+  MONTHS.forEach((name, i) => {
+    const t = Date.UTC(year, i, 1), te = Date.UTC(year, i + 1, 1);
+    s += `<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${m.t + ph}" stroke="${twilight ? "#4a5260" : "#d9dde2"}" stroke-opacity="${twilight ? 0.4 : 1}" stroke-dasharray="4 4"/>`;
+    s += `<text x="${(X(t) + X(te)) / 2}" y="${Hh - 10}" text-anchor="middle" font-size="13" fill="#5f6670">${name}</text>`;
+  });
+
+  // Season and DST lines
+  seasons.forEach(e => s += `<line x1="${X(e.d + DAY / 2)}" x2="${X(e.d + DAY / 2)}" y1="${m.t}" y2="${m.t + ph}" stroke="${COL.Season}" stroke-width="1.4" stroke-dasharray="8 3 2 3"/>`);
+  dst.forEach(e => s += `<line x1="${X(e.d)}" x2="${X(e.d)}" y1="${m.t}" y2="${m.t + ph}" stroke="${COL.DST}" stroke-width="1.8" stroke-dasharray="2 3"/>`);
+
+  // Curves (break at gaps, and at DST jumps keep continuous as in ggplot)
+  const curve = (key, col, width, dash) => {
+    let d = "", pen = false;
+    sun.forEach(r => {
+      const v = r[key];
+      if (!isFinite(v)) { pen = false; return; }
+      d += `${pen ? "L" : "M"}${X(r.d + DAY / 2).toFixed(1)},${Y(v).toFixed(1)}`; pen = true;
+    });
+    return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${width}" ${dash ? `stroke-dasharray="${dash}"` : ""} stroke-linejoin="round"/>`;
+  };
+  s += curve("noon", COL.noon, 1.4, "6 4");
+  s += curve("rise", COL.Sunrise, 2.6);
+  s += curve("set", COL.Sunset, 2.6);
+
+  // ---------- Labels ----------
+  const bounds = { x0: m.l + 2, x1: W - m.r - 2, y0: m.t + 2, y1: m.t + ph - 2 };
+  const obstacles = [];
+  // curve points as obstacles
+  sun.forEach((r, i) => {
+    if (i % 2) return;
+    ["rise", "set", "noon"].forEach(k => {
+      if (isFinite(r[k])) obstacles.push({ x: X(r.d + DAY / 2) - 2.5, y: Y(r[k]) - 2.5, w: 5, h: 5 });
+    });
+  });
+
+  let labels = "";
+  const drawBox = (b, lines, col, weight = 400) => {
+    labels += `<rect x="${b.x.toFixed(1)}" y="${b.y.toFixed(1)}" width="${b.w.toFixed(1)}" height="${b.h.toFixed(1)}" rx="3" fill="#fff" fill-opacity="0.96" stroke="${col}" stroke-width="0.9"/>`;
+    lines.forEach((l, i) => labels += `<text x="${(b.x + b.w / 2).toFixed(1)}" y="${(b.y + 3 + FS * 1.15 * (i + 0.82)).toFixed(1)}" text-anchor="middle" font-size="${FS}" font-weight="${weight}" fill="${col}">${esc(l)}</text>`);
+  };
+
+  // Polar period labels: fixed, at the top of their band
+  periods.forEach(p => {
+    const a = Math.max(p.start, y0d), b = Math.min(p.end + DAY, y1d);
+    const label = `${p.type === "Polar night" ? (tz === "Europe/Helsinki" ? "Polar night (kaamos)" : "Polar night") : "Midnight sun"}\n${fmtDM(p.start)} – ${fmtDM(p.end)}\n(${p.days} days)`;
+    const sz = boxSize(label, FS);
+    let x = a <= y0d ? X(a) + 4 : b >= y1d ? X(b) - sz.w - 4 : (X(a) + X(b)) / 2 - sz.w / 2;
+    x = Math.min(Math.max(x, bounds.x0), bounds.x1 - sz.w);
+    const box = { x, y: m.t + (twilight ? 14 : 6), w: sz.w, h: sz.h };
+    obstacles.push(box);
+    drawBox(box, sz.lines, COL.night);
+  });
+
+  const items = [];
+  const pxPerHour = ph / (hi - lo);
+  seasons.forEach(e => {
+    const row = sun.find(r => r.d === e.d);
+    if (row && isFinite(row.noon)) items.push({ ax: X(e.d + DAY / 2), ay: Y(row.noon), pref: -1.6 * pxPerHour, label: e.label, col: "Season" });
+  });
+  dst.forEach(e => {
+    const row = sun.find(r => r.d === e.d);
+    if (row && isFinite(row.noon)) items.push({ ax: X(e.d), ay: Y(row.noon), pref: 1.6 * pxPerHour, label: e.label, col: "DST" });
+  });
+  events.forEach(e => {
+    // Sunrise: extrema below, changes above; sunset: extrema above, changes below
+    const up = (e.series === "Sunrise") === (e.cat === "chg");
+    const dist = (e.cat === "ext" ? 1.25 : 1.45) * pxPerHour;
+    items.push({ ax: X(e.d + DAY / 2), ay: Y(e.y), pref: up ? -dist : dist, label: e.label, col: e.series, point: true });
+  });
+  // anchors are obstacles for everyone else
+  items.forEach(it => obstacles.push({ x: it.ax - 4, y: it.ay - 4, w: 8, h: 8 }));
+
+  let points = "";
+  items.forEach(it => {
+    it.size = boxSize(it.label, FS);
+    const own = { x: it.ax - 4, y: it.ay - 4, w: 8, h: 8 };
+    const others = obstacles.filter(o => o !== own && !(o.x === own.x && o.y === own.y));
+    const b = placeLabel(it, others, bounds);
+    obstacles.push(b);
+    const col = COL[it.col];
+    const [ex, ey] = boxEdgePoint(b, it.ax, it.ay);
+    const len = Math.hypot(it.ax - ex, it.ay - ey);
+    if (len > 6) {
+      // stop the arrow just short of the point
+      const k = (len - (it.point ? 5 : 1.5)) / len;
+      labels = `<line x1="${ex.toFixed(1)}" y1="${ey.toFixed(1)}" x2="${(ex + (it.ax - ex) * k).toFixed(1)}" y2="${(ey + (it.ay - ey) * k).toFixed(1)}" stroke="${col}" stroke-width="1" marker-end="url(#ar-${it.col})"/>` + labels;
+    }
+    drawBox(b, it.size.lines, col);
+    if (it.point) points += `<circle cx="${it.ax.toFixed(1)}" cy="${it.ay.toFixed(1)}" r="4.5" fill="${col}"/>`;
+  });
+
+  s += points + labels;
+  s += `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="none" stroke="#d8dde3"/>`;
+  s += `<text transform="translate(16 ${m.t + ph / 2}) rotate(-90)" text-anchor="middle" font-size="13" fill="#5f6670">Local clock time</text>`;
+  $("chart3").innerHTML = s +
+    `<g id="cross3" style="display:none" pointer-events="none">` +
+    `<line id="crossx" y1="${m.t}" y2="${m.t + ph}" stroke="#1f2328" stroke-width="0.8" stroke-dasharray="3 3"/>` +
+    `<line id="crossy" x1="${m.l}" x2="${W - m.r}" stroke="#1f2328" stroke-width="0.8" stroke-dasharray="3 3"/>` +
+    `<circle id="crossdot" r="3" fill="#1f2328"/></g>`;
+  chart3State = { lat, lon, h0, lo, hi, m, pw, ph, y0d, y1d, sun, periods, tz, twilight };
+
+  // Titles
+  $("title3").textContent = `Sunrise and sunset in ${placeName} ${year}`;
+  $("sub3").textContent = `Local clock time (${tz}) · fastest daily changes: ${smooth}-day moving average · ` +
+    `threshold h0 = ${h0.toFixed(2)}° · times after midnight are drawn above 24:00`;
+
+  // Event tables (like the R script's printed output)
+  const tbl = (title, rows) => `<table><thead><tr><th colspan="3">${title}</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const evRows = events.filter(e => e.cat === "ext").map(e =>
+    `<tr><td>${e.event}</td><td>${fmtDate(e.d)}</td><td class="num">${fmtHM(e.y)}</td></tr>`).join("");
+  const chRows = events.filter(e => e.cat === "chg").map(e =>
+    `<tr><td>${e.event}</td><td>${fmtDate(e.d)}</td><td class="num">${(e.rate >= 0 ? "+" : "−") + Math.abs(e.rate).toFixed(2)} min/day</td></tr>`).join("");
+  const seRows = seasons.map(e => {
+    const lt = e.t + tzOffsetMs(e.t, tz);
+    return `<tr><td>${e.event}</td><td>${fmtDate(e.d)}</td><td class="num">${new Date(lt).toISOString().slice(11, 16)}</td></tr>`;
+  }).join("");
+  const dsRows = dst.length ? dst.map(e => `<tr><td>${e.dir > 0 ? "DST begins" : "DST ends"}</td><td>${fmtDate(e.d)}</td><td></td></tr>`).join("")
+                            : `<tr><td colspan="3" class="small">No clock changes in ${esc(tz)}</td></tr>`;
+  $("events").innerHTML =
+    tbl("Earliest and latest", evRows || `<tr><td class="small" colspan="3">No sunrise or sunset this year</td></tr>`) +
+    tbl("Fastest daily changes", chRows || `<tr><td class="small" colspan="3">–</td></tr>`) +
+    tbl("Solstices and equinoxes (local time)", seRows) +
+    tbl("Daylight saving transitions", dsRows);
+
+  lastSvg3 = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">` +
+    `<text x="${m.l}" y="0" font-size="1" fill="none"> </text>` + s + `</svg>`;
+}
+
+// ---- Hover: date, clock time and the sun at that moment ----
+const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const BANDS = [
+  ["Daylight", "#ffffff"], ["Civil twilight", "#DCE6F4"], ["Nautical twilight", "#B4C6E4"],
+  ["Astronomical twilight", "#8CA3CF"], ["Night", "#6A80B0"]];
+function hoverChart(ev) {
+  const st = chart3State, svg = $("chart3");
+  if (!st) return;
+  const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  const { m, pw, ph } = st;
+  if (p.x < m.l || p.x > m.l + pw || p.y < m.t || p.y > m.t + ph) { leaveChart(); return; }
+
+  // Which day and which clock time
+  const tDay = st.y0d + (p.x - m.l) / pw * (st.y1d - st.y0d);
+  const i = Math.min(st.sun.length - 1, Math.max(0, Math.floor((tDay - st.y0d) / DAY)));
+  const r = st.sun[i];
+  const yH = st.hi - (p.y - m.t) / ph * (st.hi - st.lo);       // hours after local midnight of r.d
+  const dayShift = Math.floor(yH / 24);                          // -1, 0 or +1
+  const clockDate = r.d + dayShift * DAY, clockH = yH - dayShift * 24;
+
+  // Sun's altitude at that moment
+  const c = sunCoords((r.d - J2000) / DAY + 0.5 - st.lon / 360);
+  const noonUTC = 12 - st.lon / 15 - c.eqt, offH = r.off / HOUR;
+  const alt = Math.asin(Math.sin(st.lat * RAD) * Math.sin(c.dec * RAD) +
+    Math.cos(st.lat * RAD) * Math.cos(c.dec * RAD) * Math.cos((yH - offH - noonUTC) * 15 * RAD)) / RAD;
+  const band = alt >= st.h0 ? 0 : alt >= -6 ? 1 : alt >= -12 ? 2 : alt >= -18 ? 3 : 4;
+
+  // That day's sunrise / sunset
+  const polar = st.periods.find(q => r.d >= q.start && r.d <= q.end);
+  let dayInfo;
+  if (isFinite(r.rise) && isFinite(r.set)) {
+    const len = Math.round((r.set - r.rise) * 60);
+    dayInfo = `<span class="k">Sunrise</span> ${fmtHM(r.rise)} &nbsp; <span class="k">Sunset</span> ${fmtHM(r.set)}<br>` +
+              `<span class="k">Day length</span> ${Math.floor(len / 60)} h ${String(len % 60).padStart(2, "0")} min`;
+  } else {
+    dayInfo = polar ? (polar.type === "Midnight sun" ? "Midnight sun: the sun doesn't set" : "Polar night: the sun doesn't rise")
+                    : "No sunrise or sunset";
+  }
+  const d = new Date(clockDate);
+  const hm = fmtHM(clockH).replace(/ \(.*\)$/, "");
+  $("tip3").innerHTML =
+    `<b>${WEEKDAY[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${hm}</b>` +
+    (dayShift ? `<br><span class="k">${dayShift > 0 ? "night after" : "early hours before"} ${fmtDM(r.d)}</span>` : "") +
+    `<br><span class="band" style="background:${BANDS[band][1]}"></span>${BANDS[band][0]} · sun ${alt >= 0 ? "+" : "−"}${Math.abs(alt).toFixed(1)}°` +
+    `<br>${dayInfo}` +
+    `<br><span class="k">Solar noon</span> ${fmtHM(r.noon)}`;
+
+  // Crosshair
+  const cross = $("cross3"); cross.style.display = "";
+  $("crossx").setAttribute("x1", p.x); $("crossx").setAttribute("x2", p.x);
+  $("crossy").setAttribute("y1", p.y); $("crossy").setAttribute("y2", p.y);
+  $("crossdot").setAttribute("cx", p.x); $("crossdot").setAttribute("cy", p.y);
+
+  // Tooltip position, kept inside the chart
+  const tip = $("tip3"), wrap = $("chart3wrap").getBoundingClientRect();
+  tip.hidden = false;
+  let x = ev.clientX - wrap.left + 16, y = ev.clientY - wrap.top + 16;
+  if (x + tip.offsetWidth > wrap.width) x = ev.clientX - wrap.left - tip.offsetWidth - 16;
+  if (y + tip.offsetHeight > wrap.height) y = ev.clientY - wrap.top - tip.offsetHeight - 16;
+  tip.style.left = Math.max(0, x) + "px"; tip.style.top = Math.max(0, y) + "px";
+}
+function leaveChart() {
+  $("tip3").hidden = true;
+  const c = $("cross3"); if (c) c.style.display = "none";
+}
+$("chart3").addEventListener("mousemove", hoverChart);
+$("chart3").addEventListener("mouseleave", leaveChart);
+
+// ---- Downloads ----
+function fileBase() {
+  const n = placeName.replace(/[äå]/g, "a").replace(/[ö]/g, "o").replace(/[ÄÅ]/g, "A").replace(/Ö/g, "O")
+    .replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "").toLowerCase() || "location";
+  return `${n}_sunrise_sunset_${$("year").value}`;
+}
+function download(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function titledSvg() {
+  // add title + subtitle above the chart for the exported file
+  const head = 70;
+  const title = esc($("title3").textContent), sub = esc($("sub3").textContent);
+  return lastSvg3
+    .replace(/viewBox="0 0 (\d+) (\d+)" width="(\d+)" height="(\d+)"/,
+      (_, w, h) => `viewBox="0 0 ${w} ${+h + head}" width="${w}" height="${+h + head}"`)
+    .replace(/<text x="[\d.]+" y="0" font-size="1" fill="none"> <\/text>/,
+      `<rect width="100%" height="${head}" fill="#fff"/>` +
+      `<text x="62" y="30" font-size="22" font-weight="700" fill="#1f2328">${title}</text>` +
+      `<text x="62" y="54" font-size="13" fill="#5f6670">${sub}</text>` +
+      `<text x="${lastW3 - 12}" y="30" font-size="12" font-style="italic" text-anchor="end" fill="#5f6670">Created by Aki Havulinna and Claude</text>` +
+      `<g transform="translate(0 ${head})">`)
+    .replace(/<\/svg>$/, "</g></svg>");
+}
+$("dlsvg").onclick = () => download(new Blob([titledSvg()], { type: "image/svg+xml" }), fileBase() + ".svg");
+$("dlpng").onclick = () => {
+  const svg = titledSvg(), img = new Image(), scale = 2.5;
+  const [, w, h] = svg.match(/viewBox="0 0 (\d+) (\d+)"/).map(Number);
+  img.onload = () => {
+    const c = document.createElement("canvas"); c.width = w * scale; c.height = h * scale;
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    c.toBlob(b => download(b, fileBase() + ".png"), "image/png");
+  };
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+};
+
+// ============================================================
+// Map, presets, events
+// ============================================================
+const PRESETS = [
+  // name, lat, lon, height above horizon (m), terrain (deg), time zone
+  ["Kilpisjärvi", 69.06, 20.54889, 0, 0, "Europe/Helsinki"],
+  ["Saana summit", 69.039, 20.845, 550, 0, "Europe/Helsinki"],   // ~1029 m a.s.l., ~550 m above the lake
+  ["Utsjoki", 69.908, 27.027, 0, 0, "Europe/Helsinki"],
+  ["Nuorgam", 70.083, 27.867, 0, 0, "Europe/Helsinki"],
+  ["Helsinki", 60.1699, 24.9384, 0, 0, "Europe/Helsinki"],
+  ["Tromsø", 69.649, 18.955, 0, 0, "Europe/Oslo"],
+  ["Longyearbyen", 78.223, 15.647, 0, 0, "Arctic/Longyearbyen"]
+];
+
+let map = null, marker = null;
+
+function setPoint(lat, lon, { pan = false, name = null } = {}) {
+  $("lat").value = (+lat).toFixed(4);
+  $("lon").value = (+lon).toFixed(4);
+  placeName = name || `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? "N" : "S"} ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? "E" : "W"}`;
+  if (marker) {
+    marker.setLatLng([lat, lon]);
+    if (pan) map.setView([lat, lon], Math.max(map.getZoom(), 6));
+  }
+  update();
+}
+
+PRESETS.forEach(([name, lat, lon, h, terr, tz]) => {
+  const b = document.createElement("button");
+  b.textContent = name;
+  b.onclick = () => {
+    $("elev").value = h; $("horizon").value = terr; setTimeZone(tz);
+    setStatus(name === "Saana summit"
+      ? "Saana: summit about 1029 m a.s.l., roughly 550 m above Lake Kilpisjärvi, so 550 m is used as the height above the horizon." : "");
+    setPoint(lat, lon, { pan: true, name });
+  };
+  $("presets").appendChild(b);
+});
+
+["lat", "lon"].forEach(id => $(id).addEventListener("change", () =>
+  setPoint(+$("lat").value, +$("lon").value, { pan: true })));
+["elev", "horizon", "year"].forEach(id => $(id).addEventListener("input", update));
+["tz", "smooth", "twil"].forEach(id => $(id).addEventListener("change", update));
+
+// Chart size slider (100% = fit to window height)
+function setChartScale(pct) {
+  $("csize").value = pct;
+  $("csizeval").textContent = pct + "%";
+  document.querySelector(".area-sun").style.setProperty("--scale", pct / 100);
+}
+$("csize").addEventListener("input", e => setChartScale(+e.target.value));
+$("csize").addEventListener("dblclick", () => setChartScale(100));
+$("lookup").onclick = () => lookup({ setHeight: true });
+
+// ---- Place search ----
+async function searchPlace() {
+  const q = $("q").value.trim();
+  if (!q) return;
+  const res = $("qres");
+  res.hidden = false; res.innerHTML = `<div class="small" style="padding:6px 8px">Searching…</div>`;
+  let items = [], errors = [];
+  // 1) Open-Meteo geocoding: also gives the time zone and elevation
+  try {
+    const j = await fetchJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=en&format=json`);
+    items = (j.results || []).map(r => ({
+      name: r.name, sub: [r.admin1, r.country].filter(Boolean).join(", "),
+      lat: r.latitude, lon: r.longitude, elevation: r.elevation, tz: r.timezone }));
+  } catch (e) { errors.push(e.message); }
+  // 2) Fallback: OpenStreetMap Nominatim
+  if (!items.length) {
+    try {
+      const j = await fetchJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&accept-language=en&q=${encodeURIComponent(q)}`);
+      items = j.map(r => {
+        const parts = r.display_name.split(", ");
+        return { name: r.name || parts[0], sub: parts.slice(1).join(", "), lat: +r.lat, lon: +r.lon };
+      });
+    } catch (e) { errors.push(e.message); }
+  }
+  if (!items.length) {
+    res.innerHTML = `<div class="small" style="padding:6px 8px">${errors.length
+      ? "Search failed (" + esc(errors.join("; ")) + ")." : "No places found for “" + esc(q) + "”."}</div>`;
+    return;
+  }
+  res.innerHTML = items.map((it, i) =>
+    `<button data-i="${i}"><b>${esc(it.name)}</b> <span class="sub">${esc(it.sub)} · ${it.lat.toFixed(3)}, ${it.lon.toFixed(3)}</span></button>`).join("");
+  res.querySelectorAll("button").forEach(b => b.onclick = () => choosePlace(items[+b.dataset.i]));
+  res.querySelector("button").focus({ preventScroll: true });
+}
+
+function choosePlace(it) {
+  $("qres").hidden = true;
+  $("q").value = it.name;
+  $("horizon").value = 0;
+  if (it.tz) setTimeZone(it.tz);
+  const auto = $("auto").checked;
+  if (auto && isFinite(it.elevation)) {
+    $("elev").value = Math.max(0, Math.round(it.elevation));
+    setStatus(`${it.name}: ground elevation ${Math.round(it.elevation)} m a.s.l., now used as the height` +
+      (it.tz ? `; time zone ${it.tz}.` : ".") +
+      (it.elevation > 50 ? " In a valley, lower the height and enter the mountains as a terrain angle instead." : ""));
+  } else if (!auto) {
+    setStatus(it.tz ? `${it.name}: time zone ${it.tz}.` : "");
+  }
+  setPoint(it.lat, it.lon, { pan: true, name: it.name });
+  // Missing time zone or elevation (Nominatim results): look them up
+  if (!it.tz || (auto && !isFinite(it.elevation))) lookup({ setHeight: auto });
+}
+
+$("qbtn").onclick = searchPlace;
+$("q").addEventListener("keydown", e => {
+  if (e.key === "Enter") searchPlace();
+  if (e.key === "Escape") $("qres").hidden = true;
+});
+$("qres").addEventListener("keydown", e => {
+  const bs = [...$("qres").querySelectorAll("button")], i = bs.indexOf(document.activeElement);
+  if (e.key === "ArrowDown") { e.preventDefault(); (bs[i + 1] || bs[0]).focus(); }
+  if (e.key === "ArrowUp") { e.preventDefault(); (i > 0 ? bs[i - 1] : $("q")).focus(); }
+  if (e.key === "Escape") { $("qres").hidden = true; $("q").focus(); }
+});
+document.addEventListener("click", e => { if (!e.target.closest(".search")) $("qres").hidden = true; });
+
+function onPick(latlng) {
+  const p = latlng.wrap();
+  setPoint(p.lat, p.lng);
+  if ($("auto").checked) lookup({ setHeight: true });
+}
+
+if (window.L) {
+  map = L.map("map", { worldCopyJump: true }).setView([66, 22], 4);
+  const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' });
+  const topo = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
+    maxZoom: 17, subdomains: "abc",
+    attribution: 'Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, SRTM | Style &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)' });
+  const esri = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", {
+    maxZoom: 19, attribution: "Tiles &copy; Esri &mdash; Sources: Esri, HERE, Garmin, Intermap, increment P Corp., GEBCO, USGS, FAO, NPS, NRCAN, GeoBase, IGN, Kadaster NL, Ordnance Survey, Esri Japan, METI, Esri China (Hong Kong), &copy; OpenStreetMap contributors, and the GIS User Community" });
+  osm.addTo(map);
+  L.control.layers({ "OpenStreetMap": osm, "OpenTopoMap (terrain)": topo, "Esri World Topo": esri }).addTo(map);
+  [66.5634, -66.5634].forEach(la =>
+    L.polyline([[la, -540], [la, 540]], { color: "#3B4A6B", weight: 1, dashArray: "4 4", opacity: 0.7 }).addTo(map));
+  marker = L.marker([+$("lat").value, +$("lon").value], { draggable: true }).addTo(map);
+  marker.on("dragend", e => onPick(e.target.getLatLng()));
+  map.on("click", e => onPick(e.latlng));
+} else {
+  const el = $("map");
+  el.classList.add("offline");
+  el.textContent = "The map couldn't load (no internet connection?). Type the coordinates below instead.";
+}
+
+// ---- Movable border between the columns ----
+(function () {
+  const main = document.querySelector("main"), sp = $("splitter");
+  // Width shared by the two columns: main minus its padding (48), the splitter (14) and the gaps (12)
+  const avail = () => main.clientWidth - 48 - 14 - 12;
+  const DEFAULT_FRAC = 0.37, MIN = 320;          // right column = 63 % by default
+  const maxLeft = () => Math.max(MIN, avail() * 0.6);
+  let current = 0, frac = DEFAULT_FRAC;
+  function setLeft(px, save = true) {
+    current = Math.round(Math.min(Math.max(px, MIN), maxLeft()));
+    frac = current / avail();
+    main.style.setProperty("--leftw", current + "px");
+    sp.setAttribute("aria-valuenow", Math.round(frac * 100));
+    if (map) map.invalidateSize();
+    if (save) { try { localStorage.setItem("sunpanel-leftfrac", frac.toFixed(4)); } catch (e) {} }
+  }
+  const setFrac = (f, save = true) => setLeft(f * avail(), save);
+  let saved = NaN;
+  try { saved = parseFloat(localStorage.getItem("sunpanel-leftfrac")); } catch (e) {}
+  frac = isFinite(saved) && saved > 0.1 && saved < 0.7 ? saved : DEFAULT_FRAC;
+  setFrac(frac, false);
+
+  sp.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    sp.setPointerCapture(e.pointerId);
+    sp.classList.add("dragging"); document.body.classList.add("resizing");
+    const left0 = main.getBoundingClientRect().left + 24;     // main's left padding
+    const move = ev => setLeft(ev.clientX - left0 - 13, false);
+    const up = () => {
+      sp.removeEventListener("pointermove", move);
+      sp.classList.remove("dragging"); document.body.classList.remove("resizing");
+      setLeft(current, true);
+    };
+    sp.addEventListener("pointermove", move);
+    sp.addEventListener("pointerup", up, { once: true });
+    sp.addEventListener("pointercancel", up, { once: true });
+  });
+  sp.addEventListener("dblclick", () => setFrac(DEFAULT_FRAC));
+  sp.addEventListener("keydown", e => {
+    const step = e.shiftKey ? 60 : 20;
+    if (e.key === "ArrowLeft") { e.preventDefault(); setLeft(current - step); }
+    if (e.key === "ArrowRight") { e.preventDefault(); setLeft(current + step); }
+    if (e.key === "Home") { e.preventDefault(); setFrac(DEFAULT_FRAC); }
+  });
+  // keep the proportion when the window is resized
+  window.addEventListener("resize", () => { const f = frac; setFrac(f, false); frac = f; });
+})();
+
+fillTimeZones("Europe/Helsinki");
+update();
+</script>
+</body>
+</html>
