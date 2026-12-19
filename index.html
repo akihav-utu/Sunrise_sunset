@@ -16,6 +16,9 @@
 <meta property="og:image:alt" content="Year chart of sunrise, sunset and twilight in Kilpisjärvi, with polar night and midnight sun">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://akihav-utu.github.io/Sunrise_sunset/">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#6A80B0">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%236A80B0'/%3E%3Crect y='40' width='64' height='24' fill='%233B4A6B'/%3E%3Ccircle cx='32' cy='40' r='14' fill='%23E8A317'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -36,6 +39,13 @@
   h1 { margin: 0; font-size: 22px; }
   header p { margin: 4px 0 0; color: var(--muted); }
   header p.credit { font-size: 13px; font-style: italic; }
+  header { position: relative; }
+  .langs { position: absolute; right: 24px; top: 16px; display: flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+  .langs button { border: 0; border-radius: 0; padding: 4px 10px; font-size: 13px; background: #fff; }
+  .langs button + button { border-left: 1px solid var(--line); }
+  .langs button.on { background: #e8eef8; font-weight: 600; }
+  .installbtn { position: absolute; right: 160px; top: 16px; font-size: 13px; padding: 4px 10px; }
+  @media (max-width: 640px) { .langs { right: 10px; top: 10px; } .installbtn { right: 120px; top: 10px; } header h1 { padding-right: 120px; } }
   .attrib { margin: 2px 0 0; font-size: 11.5px; }
   .attrib a, #credits a { color: #2b5c9e; }
   #credits { font-size: 12.5px; color: var(--muted); }
@@ -73,6 +83,16 @@
   .area-polar th, .area-polar td { padding: 5px 4px; white-space: nowrap; }
   .area-polar .summary { gap: 6px; }
   .area-polar .stat span { font-size: 12px; line-height: 1.3; }
+  @media (max-width: 640px) {
+    header { padding: 12px 12px 4px; } h1 { font-size: 19px; }
+    main { padding: 8px 10px 18px; }
+    .card { padding: 12px 12px; }
+    #map { height: 260px; }
+    .head3 .ctl { gap: 6px; } .head3 .ctl button { padding: 5px 8px; font-size: 13px; }
+    .sizer input { width: 110px; }
+    #events { columns: 1; }
+    .summary { grid-template-columns: repeat(2, 1fr); }
+  }
   @media (max-width: 1000px) {
     main { grid-template-columns: 1fr; gap: 18px; }
     .col { display: contents; }
@@ -122,6 +142,8 @@
   .stat { background: var(--bg); border-radius: 8px; padding: 8px 10px; }
   .stat b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
   .stat span { font-size: 12.5px; color: var(--muted); }
+  svg text.halo-white { paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
+  svg text.halo { paint-order: stroke; stroke: rgba(255,255,255,0.85); stroke-width: 3px; stroke-linejoin: round; fill: #3f4652; }
   svg text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   #chart text { font-size: 11px; fill: var(--muted); }
   details { margin-top: 14px; }
@@ -134,7 +156,7 @@
   .area-sun { --scale: 1; }
   #chart3 {
     display: block; margin: 0 auto; height: auto;
-    width: min(100%, calc(clamp(340px, (100vh - 270px) * var(--scale), 1100px) * 980 / 640));
+    width: min(100%, calc(clamp(300px, (100vh - 270px) * var(--scale), 1100px) * 980 / 640));
   }
   .sizer { display: flex; flex-direction: column; }
   .seg { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -143,6 +165,7 @@
   .seg label:has(input:checked) { background: #e8eef8; border-color: #9fb3d6; }
   .seg input { margin: 0; }
   .err-text { color: #a12020; }
+  table.acc { font-size: 12.5px; margin-bottom: 6px; } table.acc td, table.acc th { padding: 3px 6px; }
   input:disabled { background: #f1f3f6; color: #8a919b; }
   #copylink.ok { background: #e7f4ea; border-color: #9fd3ab; }
   .sizer input { width: 150px; margin: 6px 0 4px; }
@@ -151,6 +174,8 @@
   #chart3wrap { position: relative; }
   #chart3 { cursor: crosshair; }
   #chart4 { display: block; width: 100%; height: auto; }
+  .moonrow { display: inline-flex; align-items: center; gap: 6px; margin-top: 3px; }
+  .moonico { flex: none; }
   .chip { display: inline-flex; align-items: center; gap: 6px; align-self: center; margin-bottom: 7px; padding: 3px 4px 3px 10px;
           border: 1px solid #c9b6dc; background: #f4eefa; border-radius: 14px; font-size: 13px; color: #4b2a66; }
   .chip button { border: 0; background: none; padding: 0 6px; font-size: 13px; color: #4b2a66; }
@@ -168,9 +193,13 @@
 </head>
 <body>
 <header>
-  <h1>Sunrise, sunset, polar night and midnight sun</h1>
-  <p>Click the map or type coordinates. Observer height and the mountains on the horizon both change the dates.</p>
-  <p class="credit">Created by Aki Havulinna and Claude</p>
+  <div class="langs" role="group" aria-label="Language">
+    <button data-lang="en" lang="en">EN</button><button data-lang="fi" lang="fi">FI</button><button data-lang="sv" lang="sv">SV</button>
+  </div>
+  <button id="installbtn" class="installbtn" hidden data-i18n="Install app">Install app</button>
+  <h1 data-i18n="Sunrise, sunset, polar night and midnight sun">Sunrise, sunset, polar night and midnight sun</h1>
+  <p data-i18n="header_sub">Click the map or type coordinates. Observer height and the mountains on the horizon both change the dates.</p>
+  <p class="credit" data-i18n="Created by Aki Havulinna and Claude">Created by Aki Havulinna and Claude</p>
 </header>
 
 <main>
@@ -178,8 +207,8 @@
   <!-- ======================= PANEL 1: location ======================= -->
   <section class="card area-loc">
     <div class="search">
-      <input id="q" type="text" placeholder="Search for a place, e.g. Kilpisjärvi or Tromsø" autocomplete="off">
-      <button id="qbtn">Search</button>
+      <input id="q" type="text" placeholder="Search for a place, e.g. Kilpisjärvi or Tromsø" data-i18n-ph="Search for a place, e.g. Kilpisjärvi or Tromsø" autocomplete="off">
+      <button id="qbtn" data-i18n="Search">Search</button>
       <div id="qres" hidden></div>
     </div>
     <div id="map"></div>
@@ -187,58 +216,58 @@
 
     <div class="grid">
       <div>
-        <label for="lat">Latitude (°, north +)</label>
+        <label for="lat" data-i18n="Latitude (°, north +)">Latitude (°, north +)</label>
         <input id="lat" type="number" step="0.0001" min="-90" max="90" value="69.0472">
       </div>
       <div>
-        <label for="lon">Longitude (°, east +)</label>
+        <label for="lon" data-i18n="Longitude (°, east +)">Longitude (°, east +)</label>
         <input id="lon" type="number" step="0.0001" min="-180" max="180" value="20.7972">
       </div>
       <div style="grid-column:1/-1">
-        <label>Horizon</label>
+        <label data-i18n="Horizon">Horizon</label>
         <div class="seg" role="radiogroup" aria-label="Horizon">
-          <label title="Standard sea-level horizon: height and terrain are ignored"><input type="radio" name="hzmode" value="flat"> Flat (ignore terrain)</label>
-          <label title="Use the height and terrain angle below"><input type="radio" name="hzmode" value="manual" checked> Manual</label>
-          <label title="Compute the real horizon from elevation data"><input type="radio" name="hzmode" value="dem"> Real terrain</label>
+          <label title="Standard sea-level horizon: height and terrain are ignored"><input type="radio" name="hzmode" value="flat"> <span data-i18n="Flat (ignore terrain)">Flat (ignore terrain)</span></label>
+          <label title="Use the height and terrain angle below"><input type="radio" name="hzmode" value="manual" checked> <span data-i18n="Manual">Manual</span></label>
+          <label title="Compute the real horizon from elevation data"><input type="radio" name="hzmode" value="dem"> <span data-i18n="Real terrain">Real terrain</span></label>
         </div>
         <div id="terrbox" hidden>
           <div class="row" style="margin-top:8px">
-            <label for="eye" style="margin:0;white-space:nowrap">Eye height above ground (m)</label>
+            <label for="eye" style="margin:0;white-space:nowrap" data-i18n="Eye height above ground (m)">Eye height above ground (m)</label>
             <input id="eye" type="number" min="0" max="500" step="0.5" value="2" style="width:84px">
-            <button id="terrretry" title="Load the elevation data and trace the horizon again">Recompute</button>
+            <button id="terrretry" title="Load the elevation data and trace the horizon again" data-i18n="Recompute">Recompute</button>
           </div>
           <div id="terrstatus" class="small" style="margin-top:4px"></div>
         </div>
       </div>
       <div>
-        <label for="elev">Observer height above the horizon (m)</label>
+        <label for="elev" data-i18n="Observer height above the horizon (m)">Observer height above the horizon (m)</label>
         <div class="row">
           <input id="elev" type="number" step="1" min="0" value="0">
-          <button id="lookup" title="Fetch ground elevation and time zone for this point">Look up</button>
+          <button id="lookup" title="Fetch ground elevation and time zone for this point" data-i18n="Look up">Look up</button>
         </div>
       </div>
       <div>
-        <label for="horizon">Terrain horizon (°, + = mountains)</label>
+        <label for="horizon" data-i18n="Terrain horizon (°, + = mountains)">Terrain horizon (°, + = mountains)</label>
         <input id="horizon" type="number" step="0.1" min="-5" max="15" value="0">
       </div>
       <div>
-        <label for="year">Year</label>
+        <label for="year" data-i18n="Year">Year</label>
         <input id="year" type="number" step="1" min="1900" max="2100" value="2026">
       </div>
       <div>
-        <label for="tz">Time zone</label>
+        <label for="tz" data-i18n="Time zone">Time zone</label>
         <select id="tz"></select>
       </div>
       <div class="wide" style="grid-column:1/-1">
         <label class="small" style="display:flex;gap:6px;align-items:center;margin:0">
-          <input id="auto" type="checkbox" checked> When I click the map, look up the ground elevation and time zone and use that elevation as the height
+          <input id="auto" type="checkbox" checked> <span data-i18n="auto_lbl">When I click the map, look up the ground elevation and time zone and use that elevation as the height</span>
         </label>
       </div>
     </div>
 
     <div class="presets" id="presets"></div>
     <p id="status" class="small"></p>
-    <p class="small attrib">Elevation, time zones and place search:
+    <p class="small attrib" data-i18n-html="attrib">Elevation, time zones and place search:
       <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>
       (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>),
       elevation from the Copernicus DEM GLO-90 · terrain horizon from
@@ -247,48 +276,50 @@
       <a href="#credits">All credits</a></p>
 
     <details>
-      <summary>How the height and horizon are used</summary>
-      <p>The sun counts as risen when its upper edge reaches the apparent horizon. The threshold altitude for the sun's centre is</p>
-      <p><code>h0 = −0.833° − 2.076°·√H / 60 + terrain</code></p>
-      <p>−0.833° covers standard refraction and the sun's radius. The √H term is the dip of the sea-level horizon seen from H metres up, with refraction included. It's right when the land toward the sun lies about H metres below you, for example on a coast or on a fell top above lowland. In a valley, set H to 0 (or your height above the valley floor) and enter the mountains as a positive terrain angle.</p>
-      <p>"Look up" gets the <em>ground elevation above sea level</em> and the time zone from Open-Meteo (Copernicus DEM). If that fails, it tries OpenTopoData and then Open-Elevation for the elevation. Ground elevation equals your height above the horizon only when the surroundings are near sea level, so check the number.</p>
-      <p>Twilight zones: civil twilight while the sun's centre is between h0 and −6°, nautical between −6° and −12°, astronomical between −12° and −18°, night below −18°. These limits are the standard ones and don't depend on the height or terrain settings.</p>
-      <p>Polar night: the sun's altitude at solar noon stays below h0. Midnight sun: its altitude at solar midnight stays above h0. Sunrise and sunset use the same h0. Solar positions come from <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a> (VSOP87 theory, tested against NOVAS and JPL Horizons to within 1 arcminute). If it can't be loaded, the page falls back to the low-precision Astronomical Almanac formulas. Real sunrise and sunset can still differ by a minute or more, because refraction near the horizon varies with the weather, especially at high latitudes.</p>
+      <summary data-i18n="How the height and horizon are used">How the height and horizon are used</summary>
+      <p data-i18n-html="det1">The sun counts as risen when its upper edge reaches the apparent horizon. The threshold altitude for the sun's centre is</p>
+      <p data-i18n-html="det2"><code>h0 = −0.833° − 2.076°·√H / 60 + terrain</code></p>
+      <p data-i18n-html="det3">−0.833° covers standard refraction and the sun's radius. The √H term is the dip of the sea-level horizon seen from H metres up, with refraction included. It's right when the land toward the sun lies about H metres below you, for example on a coast or on a fell top above lowland. In a valley, set H to 0 (or your height above the valley floor) and enter the mountains as a positive terrain angle.</p>
+      <p data-i18n-html="det4">"Look up" gets the <em>ground elevation above sea level</em> and the time zone from Open-Meteo (Copernicus DEM). If that fails, it tries OpenTopoData and then Open-Elevation for the elevation. Ground elevation equals your height above the horizon only when the surroundings are near sea level, so check the number.</p>
+      <p data-i18n-html="det5">Twilight zones: civil twilight while the sun's centre is between h0 and −6°, nautical between −6° and −12°, astronomical between −12° and −18°, night below −18°. These limits are the standard ones and don't depend on the height or terrain settings.</p>
+      <p data-i18n-html="det6">Polar night: the sun's altitude at solar noon stays below h0. Midnight sun: its altitude at solar midnight stays above h0. Sunrise and sunset use the same h0. Solar positions come from <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a> (VSOP87 theory, tested against NOVAS and JPL Horizons to within 1 arcminute). If it can't be loaded, the page falls back to the low-precision Astronomical Almanac formulas. Real sunrise and sunset can still differ by a minute or more, because refraction near the horizon varies with the weather, especially at high latitudes.</p>
       <p id="ephem" class="small"></p>
+      <p><b data-i18n="acc_title">Compared with the US Naval Observatory</b> <span class="small" data-i18n="acc_note">(USNO times are rounded to the minute; the app's are computed live in your browser, flat horizon)</span></p>
+      <table class="acc"><thead><tr><th data-i18n="Place and date">Place and date</th><th data-i18n="USNO">USNO</th><th data-i18n="This app">This app</th></tr></thead><tbody id="acctable"></tbody></table>
     </details>
   </section>
 
   <!-- ======================= PANEL 2: polar periods ======================= -->
   <section class="card area-polar">
-    <h2 id="title">Results</h2>
+    <h2 id="title" data-i18n="Results">Results</h2>
     <div class="small" id="params"></div>
     <div class="summary" id="summary"></div>
     <table>
-      <thead><tr><th>Period</th><th>Starts</th><th>Ends</th><th class="num">Days</th></tr></thead>
+      <thead><tr><th data-i18n="Period">Period</th><th data-i18n="Starts">Starts</th><th data-i18n="Ends">Ends</th><th class="num" data-i18n="Days">Days</th></tr></thead>
       <tbody id="tbody"></tbody>
     </table>
-    <h2 style="margin-top:16px;font-size:15px">Sun's altitude through the year</h2>
+    <h2 style="margin-top:16px;font-size:15px" data-i18n="Sun's altitude through the year">Sun's altitude through the year</h2>
     <div class="small">
-      <span class="swatch" style="background:var(--rise)"></span>at solar noon
-      &nbsp; <span class="swatch" style="background:var(--set)"></span>at solar midnight
-      &nbsp; <span class="swatch" style="background:#888;height:2px"></span>threshold h0
+      <span class="swatch" style="background:var(--rise)"></span><span data-i18n="at solar noon">at solar noon</span>
+      &nbsp; <span class="swatch" style="background:var(--set)"></span><span data-i18n="at solar midnight">at solar midnight</span>
+      &nbsp; <span class="swatch" style="background:#888;height:2px"></span><span data-i18n="threshold h0">threshold h0</span>
     </div>
     <svg id="chart" viewBox="0 0 380 240" width="100%" role="img" aria-label="Solar altitude chart"></svg>
   </section>
 
   <!-- ======================= Horizon profile (real terrain) ======================= -->
   <section class="card area-horizon" id="horizonCard" hidden>
-    <h2>Horizon from terrain</h2>
+    <h2 data-i18n="Horizon from terrain">Horizon from terrain</h2>
     <div class="small" id="hzsub"></div>
     <svg id="hzchart" viewBox="0 0 380 220" width="100%" role="img" aria-label="Terrain horizon and sun paths"></svg>
     <div class="legend" style="margin-top:4px">
-      <span><span class="swatch" style="background:#7d7260"></span>Terrain</span>
-      <span><i style="border-color:#E8A317"></i>21 Jun</span>
-      <span><i style="border-color:#26834A"></i>20 Mar</span>
-      <span><i style="border-color:#2166AC"></i>21 Dec</span>
+      <span><span class="swatch" style="background:#7d7260"></span><span data-i18n="Terrain">Terrain</span></span>
+      <span><i style="border-color:#E8A317"></i><span data-date="5-21">21 Jun</span></span>
+      <span><i style="border-color:#26834A"></i><span data-date="2-20">20 Mar</span></span>
+      <span><i style="border-color:#2166AC"></i><span data-date="11-21">21 Dec</span></span>
       <span id="hzhover" hidden><i style="border-color:#B22222"></i><span id="hzhoverdate"></span></span>
     </div>
-    <div class="small">Sun paths include refraction. Hover over the sunrise/sunset chart to see that day's path.</div>
+    <div class="small" data-i18n="hz_note">Sun paths include refraction. Hover over the sunrise/sunset chart to see that day's path.</div>
   </section>
 
  </div>
@@ -299,48 +330,49 @@
   <section class="card area-sun">
     <div class="head3">
       <div>
-        <h2 id="title3" style="margin:0">Sunrise and sunset</h2>
+        <h2 id="title3" style="margin:0" data-i18n="Sunrise and sunset">Sunrise and sunset</h2>
         <div class="small" id="sub3"></div>
       </div>
       <div class="ctl">
         <div class="sizer">
-          <label for="csize">Chart size: <span id="csizeval">100%</span></label>
+          <label for="csize"><span data-i18n="Chart size:">Chart size:</span> <span id="csizeval">100%</span></label>
           <input id="csize" type="range" min="60" max="150" step="5" value="100" title="100% = fit the window height; double-click to reset">
         </div>
         <div>
-          <label for="smooth">Moving average for fastest changes</label>
+          <label for="smooth" data-i18n="Moving average for fastest changes">Moving average for fastest changes</label>
           <select id="smooth">
-            <option value="1">none (1 day)</option>
-            <option value="3">3 days</option>
-            <option value="7" selected>7 days</option>
-            <option value="15">15 days</option>
+            <option value="1" data-i18n="none (1 day)">none (1 day)</option>
+            <option value="3" data-i18n="3 days">3 days</option>
+            <option value="7" selected data-i18n="7 days">7 days</option>
+            <option value="15" data-i18n="15 days">15 days</option>
           </select>
         </div>
         <label class="small" style="display:flex;gap:6px;align-items:center;margin:0 0 7px">
-          <input id="twil" type="checkbox" checked> Twilight zones
+          <input id="twil" type="checkbox" checked> <span data-i18n="Twilight zones">Twilight zones</span>
         </label>
-        <button id="pinbtn">Compare…</button>
-        <span id="cmpchip" class="chip" hidden>vs <b id="cmpname"></b> <button id="cmpclear" title="Stop comparing" aria-label="Stop comparing">✕</button></span>
-        <button id="copylink" title="Copy a link to exactly this view">Copy link</button>
-        <button id="sharebtn" hidden>Share…</button>
-        <button id="dlsvg">Download SVG</button>
-        <button id="dlpng">Download PNG</button>
+        <button id="pinbtn" data-i18n="Compare…">Compare…</button>
+        <span id="cmpchip" class="chip" hidden><span data-i18n="vs">vs</span> <b id="cmpname"></b> <button id="cmpclear" title="Stop comparing" aria-label="Stop comparing">✕</button></span>
+        <button id="copylink" title="Copy a link to exactly this view" data-i18n="Copy link">Copy link</button>
+        <button id="sharebtn" hidden data-i18n="Share…">Share…</button>
+        <button id="dlcsv" title="Every day of the year as a spreadsheet file" data-i18n="Download CSV">Download CSV</button>
+        <button id="dlsvg" data-i18n="Download SVG">Download SVG</button>
+        <button id="dlpng" data-i18n="Download PNG">Download PNG</button>
       </div>
     </div>
     <div class="legend">
-      <span><i style="border-color:var(--rise)"></i>Sunrise</span>
-      <span><i style="border-color:var(--set)"></i>Sunset</span>
-      <span><i style="border-color:var(--noon);border-top-style:dashed;border-top-width:2px"></i>Solar noon</span>
-      <span><i style="border-color:var(--season);border-top-style:dashed;border-top-width:2px"></i>Solstice / equinox</span>
-      <span><i style="border-color:var(--dst);border-top-style:dotted;border-top-width:3px"></i>DST change</span>
-      <span class="lg-polar"><span class="swatch" style="background:#3B4A6B;opacity:.35"></span>Polar night</span>
-      <span class="lg-polar"><span class="swatch" style="background:#E8A317;opacity:.45"></span>Midnight sun</span>
-      <span class="lg-tw"><span class="swatch" style="background:#DCE6F4;border:1px solid #c5d2e6"></span>Civil twilight (0 to −6°)</span>
-      <span class="lg-tw"><span class="swatch" style="background:#B4C6E4"></span>Nautical (−6 to −12°)</span>
-      <span class="lg-tw"><span class="swatch" style="background:#8CA3CF"></span>Astronomical (−12 to −18°)</span>
-      <span class="lg-tw"><span class="swatch" style="background:#6A80B0"></span>Night (below −18°)</span>
-      <span class="lg-terr" hidden><span class="swatch" style="background:#E3DACA;border:1px solid #cfc3ad"></span>Sun up but behind terrain</span>
-      <span class="lg-terr" hidden><i style="border-color:#8a8f98;border-top-style:dashed;border-top-width:2px"></i>Sunrise/sunset over a flat horizon</span>
+      <span><i style="border-color:var(--rise)"></i><span data-i18n="Sunrise">Sunrise</span></span>
+      <span><i style="border-color:var(--set)"></i><span data-i18n="Sunset">Sunset</span></span>
+      <span><i style="border-color:var(--noon);border-top-style:dashed;border-top-width:2px"></i><span data-i18n="Solar noon">Solar noon</span></span>
+      <span><i style="border-color:var(--season);border-top-style:dashed;border-top-width:2px"></i><span data-i18n="Solstice / equinox">Solstice / equinox</span></span>
+      <span><i style="border-color:var(--dst);border-top-style:dotted;border-top-width:3px"></i><span data-i18n="DST change">DST change</span></span>
+      <span class="lg-polar"><span class="swatch" style="background:#3B4A6B;opacity:.35"></span><span data-i18n="Polar night">Polar night</span></span>
+      <span class="lg-polar"><span class="swatch" style="background:#E8A317;opacity:.45"></span><span data-i18n="Midnight sun">Midnight sun</span></span>
+      <span class="lg-tw"><span class="swatch" style="background:#DCE6F4;border:1px solid #c5d2e6"></span><span data-i18n="Civil twilight (0 to −6°)">Civil twilight (0 to −6°)</span></span>
+      <span class="lg-tw"><span class="swatch" style="background:#B4C6E4"></span><span data-i18n="Nautical (−6 to −12°)">Nautical (−6 to −12°)</span></span>
+      <span class="lg-tw"><span class="swatch" style="background:#8CA3CF"></span><span data-i18n="Astronomical (−12 to −18°)">Astronomical (−12 to −18°)</span></span>
+      <span class="lg-tw"><span class="swatch" style="background:#6A80B0"></span><span data-i18n="Night (below −18°)">Night (below −18°)</span></span>
+      <span class="lg-terr" hidden><span class="swatch" style="background:#E3DACA;border:1px solid #cfc3ad"></span><span data-i18n="Sun up but behind terrain">Sun up but behind terrain</span></span>
+      <span class="lg-terr" hidden><i style="border-color:#8a8f98;border-top-style:dashed;border-top-width:2px"></i><span data-i18n="Sunrise/sunset over a flat horizon">Sunrise/sunset over a flat horizon</span></span>
       <span class="lg-cmp" hidden><i style="border-color:#7B3FA0;border-top-style:dotted;border-top-width:3px"></i><span id="lgcmp"></span></span>
     </div>
     <div id="chart3wrap">
@@ -354,24 +386,24 @@
   <section class="card area-dark" id="darkCard">
     <div class="head3">
       <div>
-        <h2 id="title4" style="margin:0">Darkness for aurora watching</h2>
+        <h2 id="title4" style="margin:0" data-i18n="Darkness for aurora watching">Darkness for aurora watching</h2>
         <div class="small" id="sub4"></div>
       </div>
       <div class="ctl">
         <div>
-          <label for="darkth">Dark enough when the sun is below</label>
+          <label for="darkth" data-i18n="Dark enough when the sun is below">Dark enough when the sun is below</label>
           <select id="darkth">
-            <option value="-6">−6° (end of civil twilight)</option>
-            <option value="-12" selected>−12° (end of nautical twilight)</option>
-            <option value="-18">−18° (astronomical darkness)</option>
+            <option value="-6" data-i18n="−6° (end of civil twilight)">−6° (end of civil twilight)</option>
+            <option value="-12" selected data-i18n="−12° (end of nautical twilight)">−12° (end of nautical twilight)</option>
+            <option value="-18" data-i18n="−18° (astronomical darkness)">−18° (astronomical darkness)</option>
           </select>
         </div>
       </div>
     </div>
     <div class="legend">
-      <span><span class="swatch" style="background:#24305a"></span>Dark, Moon below the horizon</span>
-      <span><span class="swatch" style="background:#9fb4d8"></span>Dark, but the Moon is up</span>
-      <span><span class="swatch" style="background:linear-gradient(90deg,#282824,#ffffe6)"></span>Moon phase (new → full)</span>
+      <span><span class="swatch" style="background:#24305a"></span><span data-i18n="Dark, Moon below the horizon">Dark, Moon below the horizon</span></span>
+      <span><span class="swatch" style="background:#9fb4d8"></span><span data-i18n="Dark, but the Moon is up">Dark, but the Moon is up</span></span>
+      <span><span class="swatch" style="background:linear-gradient(90deg,#282824,#ffffe6)"></span><span data-i18n="Moon phase (new → full)">Moon phase (new → full)</span></span>
     </div>
     <div id="chart4wrap" style="position:relative">
       <svg id="chart4" viewBox="0 0 980 300" role="img" aria-label="Hours of darkness per night"></svg>
@@ -380,7 +412,7 @@
   </section>
   <!-- ======================= Credits ======================= -->
   <section class="card area-credits" id="credits">
-    <h2>Credits and licences</h2>
+    <h2 data-i18n="Credits and licences">Credits and licences</h2>
     <p>© 2026 Aki Havulinna. Created by Aki Havulinna and Claude (Anthropic). Code released under the <a href="https://github.com/akihav-utu/Sunrise_sunset/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a> · <a href="https://github.com/akihav-utu/Sunrise_sunset" target="_blank" rel="noopener">source on GitHub</a>.</p>
     <ul>
       <li><b>Map library:</b> <a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a>
@@ -416,13 +448,367 @@
         loaded from jsDelivr. Fallback: low-precision solar coordinates from the <i>Astronomical Almanac</i> (U.S. Naval Observatory and
         HM Nautical Almanac Office). Everything is computed in your browser.</li>
     </ul>
-    <p>The results are approximate and come without warranty. They are not for navigation or safety-critical use.</p>
+    <p data-i18n="disclaimer">The results are approximate and come without warranty. They are not for navigation or safety-critical use.</p>
   </section>
  </div>
 </main>
 
 
 <script>
+// ============================================================
+// Languages: English (default), Finnish, Swedish
+// ============================================================
+// Keys are the English texts; long static texts use short keys defined in I18N.en.
+let LANG = "en";
+const I18N = {
+  en: {
+    header_sub: "Click the map or type coordinates. Observer height and the mountains on the horizon both change the dates.",
+    auto_lbl: "When I click the map, look up the ground elevation and time zone and use that elevation as the height",
+    hz_note: "Sun paths include refraction. Hover over the sunrise/sunset chart to see that day's path.",
+    acc_title: "Compared with the US Naval Observatory",
+    acc_note: "(USNO times are rounded to the minute; the app's are computed live in your browser, flat horizon)"
+  },
+  fi: {
+    "Sunrise, sunset, polar night and midnight sun": "Auringonnousu, -lasku, kaamos ja yötön yö",
+    header_sub: "Napsauta karttaa tai kirjoita koordinaatit. Havaitsijan korkeus ja vuoret horisontissa vaikuttavat päivämääriin.",
+    "Created by Aki Havulinna and Claude": "Tekijät: Aki Havulinna ja Claude",
+    "Search for a place, e.g. Kilpisjärvi or Tromsø": "Hae paikkaa, esim. Kilpisjärvi tai Tromssa",
+    "Search": "Hae",
+    "Latitude (°, north +)": "Leveysaste (°, pohjoinen +)",
+    "Longitude (°, east +)": "Pituusaste (°, itä +)",
+    "Horizon": "Horisontti",
+    "Flat (ignore terrain)": "Tasainen (ei maastoa)",
+    "Manual": "Käsin",
+    "Real terrain": "Todellinen maasto",
+    "Eye height above ground (m)": "Silmien korkeus maasta (m)",
+    "Recompute": "Laske uudelleen",
+    "Observer height above the horizon (m)": "Havaitsijan korkeus horisontin yläpuolella (m)",
+    "Look up": "Hae",
+    "Terrain horizon (°, + = mountains)": "Maaston horisontti (°, + = vuoret)",
+    "Year": "Vuosi",
+    "Time zone": "Aikavyöhyke",
+    auto_lbl: "Kun napsautan karttaa, hae maanpinnan korkeus ja aikavyöhyke ja käytä korkeutta havaitsijan korkeutena",
+    "How the height and horizon are used": "Miten korkeutta ja horisonttia käytetään",
+    "Results": "Tulokset",
+    "Period": "Jakso", "Starts": "Alkaa", "Ends": "Päättyy", "Days": "Päiviä",
+    "Sun's altitude through the year": "Auringon korkeus vuoden mittaan",
+    "at solar noon": "keskipäivällä", "at solar midnight": "keskiyöllä", "threshold h0": "raja h0",
+    "Horizon from terrain": "Maaston horisontti",
+    "Terrain": "Maasto",
+    hz_note: "Auringon radoissa on mukana valon taittuminen. Vie hiiri auringonnousukaavion päälle nähdäksesi kyseisen päivän radan.",
+    "Sunrise and sunset": "Auringonnousu ja -lasku",
+    "Chart size:": "Kaavion koko:",
+    "Moving average for fastest changes": "Nopeimpien muutosten liukuva keskiarvo",
+    "none (1 day)": "ei (1 päivä)", "3 days": "3 päivää", "7 days": "7 päivää", "15 days": "15 päivää",
+    "Twilight zones": "Hämärävyöhykkeet",
+    "Compare…": "Vertaa…", "vs": "vs.", "Copy link": "Kopioi linkki", "Share…": "Jaa…",
+    "Download CSV": "Lataa CSV", "Download SVG": "Lataa SVG", "Download PNG": "Lataa PNG",
+    "Sunrise": "Auringonnousu", "Sunset": "Auringonlasku", "Solar noon": "Keskipäivä",
+    "Solstice / equinox": "Päivänseisaus / -tasaus", "DST change": "Kellonsiirto",
+    "Polar night": "Kaamos", "Midnight sun": "Yötön yö",
+    "Civil twilight (0 to −6°)": "Porvarillinen hämärä (0 … −6°)",
+    "Nautical (−6 to −12°)": "Nauttinen (−6 … −12°)",
+    "Astronomical (−12 to −18°)": "Tähtitieteellinen (−12 … −18°)",
+    "Night (below −18°)": "Yö (alle −18°)",
+    "Sun up but behind terrain": "Aurinko ylhäällä, mutta maaston takana",
+    "Sunrise/sunset over a flat horizon": "Nousu/lasku tasaisella horisontilla",
+    "Darkness for aurora watching": "Pimeys revontulien katseluun",
+    "Dark enough when the sun is below": "Riittävän pimeää, kun aurinko on alempana kuin",
+    "−6° (end of civil twilight)": "−6° (porvarillisen hämärän loppu)",
+    "−12° (end of nautical twilight)": "−12° (nauttisen hämärän loppu)",
+    "−18° (astronomical darkness)": "−18° (tähtitieteellinen pimeys)",
+    "Dark, Moon below the horizon": "Pimeää, Kuu horisontin alla",
+    "Dark, but the Moon is up": "Pimeää, mutta Kuu on taivaalla",
+    "Moon phase (new → full)": "Kuun vaihe (uusi → täysi)",
+    "Credits and licences": "Lähteet ja lisenssit",
+    "Place and date": "Paikka ja päivä", "USNO": "USNO", "This app": "Tämä sovellus",
+    acc_title: "Vertailu Yhdysvaltain laivaston observatorion (USNO) tietoihin",
+    acc_note: "(USNO:n ajat on pyöristetty minuuttiin; sovelluksen ajat lasketaan selaimessasi, tasainen horisontti)",
+    "Install app": "Asenna sovellus",
+    // dynamic
+    "Polar night and midnight sun, {year}": "Kaamos ja yötön yö {year}",
+    "days of polar night in {year}": "kaamospäivää vuonna {year}",
+    "days of midnight sun in {year}": "yöttömän yön päivää vuonna {year}",
+    "days with sunrise and sunset": "päivää, joina aurinko nousee ja laskee",
+    "days without direct sun over the terrain": "päivää ilman suoraa aurinkoa maaston yli",
+    "nights with the sun above the terrain": "yötä, joina aurinko pysyy maaston yllä",
+    "days with sun behind the terrain part of the day": "päivää, joina aurinko on osan päivää maaston takana",
+    "The sun rises and sets every day at this location.": "Täällä aurinko nousee ja laskee joka päivä.",
+    "No direct sun (terrain)": "Ei suoraa aurinkoa (maasto)",
+    "Sun all night (terrain)": "Aurinko koko yön (maasto)",
+    "Polar night (kaamos)": "Kaamos",
+    "Sun above terrain all night": "Aurinko maaston yllä koko yön",
+    "before {d}": "ennen {d}", "after {d}": "jälkeen {d}",
+    " · height {H} m · terrain {terr}° · threshold h0 = {h0}°": " · korkeus {H} m · maasto {terr}° · raja h0 = {h0}°",
+    " · flat sea-level horizon (h0 = {h0}°)": " · tasainen merenpinnan horisontti (h0 = {h0}°)",
+    " · real terrain horizon (rows marked “terrain”); astronomical periods for a flat horizon": " · todellinen maasto (rivit, joissa ”maasto”); tähtitieteelliset jaksot tasaiselle horisontille",
+    " · real terrain horizon: loading…": " · todellinen maasto: ladataan…",
+    "Earliest sunrise": "Aikaisin nousu", "Latest sunrise": "Myöhäisin nousu",
+    "Earliest sunset": "Aikaisin lasku", "Latest sunset": "Myöhäisin lasku",
+    "Sunrise earlier": "Nousu aikaistuu", "Sunrise later": "Nousu myöhästyy",
+    "Sunset earlier": "Lasku aikaistuu", "Sunset later": "Lasku myöhästyy",
+    "min/day": "min/vrk",
+    "DST begins": "Kesäaika alkaa", "DST ends": "Kesäaika päättyy",
+    "March equinox": "Kevätpäiväntasaus", "June solstice": "Kesäpäivänseisaus",
+    "September equinox": "Syyspäiväntasaus", "December solstice": "Talvipäivänseisaus",
+    "Earliest and latest": "Aikaisimmat ja myöhäisimmät",
+    "Fastest daily changes": "Nopeimmat päivittäiset muutokset",
+    "Solstices and equinoxes (local time)": "Päivänseisaukset ja -tasaukset (paikallista aikaa)",
+    "Daylight saving transitions": "Kesäajan muutokset",
+    "Day length (15th of each month)": "Päivän pituus (kunkin kuun 15. päivä)",
+    "First and last direct sun (15th of each month)": "Ensimmäinen ja viimeinen suora aurinko (kunkin kuun 15. päivä)",
+    "No clock changes in {tz}": "Ei kellonsiirtoja aikavyöhykkeellä {tz}",
+    "No sunrise or sunset this year": "Ei auringonnousua eikä -laskua tänä vuonna",
+    "Sunrise and sunset in {place} {year}": "Auringonnousu ja -lasku: {place} {year}",
+    "Local clock time ({tz})": "Paikallinen kellonaika ({tz})",
+    "fastest daily changes: {n}-day moving average": "nopeimmat muutokset: {n} päivän liukuva keskiarvo",
+    "first and last direct sun over the real terrain (grey dashed: flat horizon)": "ensimmäinen ja viimeinen suora aurinko todellisen maaston yli (harmaa katkoviiva: tasainen horisontti)",
+    "threshold h0 = {h0}°": "raja h0 = {h0}°",
+    "times after midnight are drawn above 24:00": "keskiyön jälkeiset ajat piirretään klo 24:n yläpuolelle",
+    "dotted purple: {name}": "violetti pisteviiva: {name}",
+    "Local clock time": "Paikallinen kellonaika",
+    "Today": "Tänään", "Moon": "Kuu",
+    "civil": "porvarillinen", "nautical": "nauttinen", "astron.": "tähtit.",
+    "Daylight": "Päivänvalo", "Civil twilight": "Porvarillinen hämärä", "Nautical twilight": "Nauttinen hämärä",
+    "Astronomical twilight": "Tähtitieteellinen hämärä", "Night": "Yö",
+    "sun": "aurinko", "Sun toward": "Aurinko suunnassa", "horizon there": "horisontti siellä",
+    "night after {d}": "yö {d} jälkeen", "early hours before {d}": "aamuyö ennen {d}",
+    "First sun": "Ensimmäinen aurinko", "Last sun": "Viimeinen aurinko", "Flat horizon": "Tasainen horisontti",
+    "Day length": "Päivän pituus",
+    "Midnight sun: the sun doesn't set": "Yötön yö: aurinko ei laske",
+    "Polar night: the sun doesn't rise": "Kaamos: aurinko ei nouse",
+    "No direct sun: it stays behind the terrain": "Ei suoraa aurinkoa: se pysyy maaston takana",
+    "The sun stays above the terrain all night": "Aurinko pysyy maaston yllä koko yön",
+    "No sunrise or sunset": "Ei nousua eikä laskua",
+    "midnight sun": "yötön yö", "polar night": "kaamos",
+    "Map lines: {r} sunrise and {s} sunset directions at the solstices": "Karttaviivat: {r} nousu- ja {s} laskusuunta päivänseisauksina",
+    "Hover over the sunrise/sunset chart to see any day and the sun's direction.": "Vie hiiri auringonnousukaavion päälle nähdäksesi minkä tahansa päivän ja auringon suunnan.",
+    "sunrise": "nousu", "sunset": "lasku", "sun now": "aurinko nyt",
+    "no sunrise or sunset": "ei nousua eikä laskua",
+    "Pinned ✓": "Kiinnitetty ✓", "Pin this place instead": "Kiinnitä tämä paikka",
+    "Pin this place, then choose another one to compare with": "Kiinnitä tämä paikka ja valitse sitten toinen vertailtavaksi",
+    "Use the current place as the comparison": "Käytä nykyistä paikkaa vertailukohtana",
+    "Pinned {place} for comparison. Now choose another place on the map, by search or with a preset.": "{place} on kiinnitetty vertailuun. Valitse nyt toinen paikka kartalta, haulla tai valmiista paikoista.",
+    "{name} (flat horizon, its local time)": "{name} (tasainen horisontti, sen paikallinen aika)",
+    "Darkness for aurora watching, {place} {year}": "Pimeys revontulien katseluun: {place} {year}",
+    "Hours per night with the sun below {thr}°, split by whether the Moon is up.": "Tunteja yössä, kun aurinko on alempana kuin {thr}°, jaettuna sen mukaan, onko Kuu taivaalla.",
+    "{n} nights have some darkness · {h} dark hours in all, {m} of them without the Moon.": "{n} yönä on pimeää · yhteensä {h} pimeää tuntia, joista {m} ilman Kuuta.",
+    "Clouds and aurora activity are not included.": "Pilvisyys ja revontuliaktiivisuus eivät ole mukana.",
+    "Night {a} → {b}": "Yö {a} → {b}",
+    "Dark (sun below {thr}°)": "Pimeää (aurinko alle {thr}°)",
+    "Dark without the Moon": "Pimeää ilman Kuuta",
+    "Never dark enough: the sun stays above {thr}°": "Ei koskaan tarpeeksi pimeää: aurinko pysyy yli {thr}°",
+    "New moon": "Uusikuu", "Waxing crescent": "Kasvava sirppi", "First quarter": "Ensimmäinen neljännes",
+    "Waxing gibbous": "Kasvava kuu", "Full moon": "Täysikuu", "Waning gibbous": "Vähenevä kuu",
+    "Last quarter": "Viimeinen neljännes", "Waning crescent": "Vähenevä sirppi",
+    "{p}% lit": "{p} % valaistu",
+    "This chart needs Astronomy Engine for the Moon, which didn't load.": "Tämä kaavio tarvitsee Kuun laskentaan Astronomy Engine -kirjaston, joka ei latautunut.",
+    "Looking up elevation and time zone…": "Haetaan korkeutta ja aikavyöhykettä…",
+    "Ground elevation {z} m a.s.l. ({src})": "Maanpinnan korkeus {z} m mpy ({src})",
+    ", now used as the height.": ", käytetään nyt korkeutena.",
+    "Time zone {tz}.": "Aikavyöhyke {tz}.",
+    "In a valley, lower the height and enter the mountains as a terrain angle instead.": "Laaksossa pienennä korkeutta ja anna vuoret maaston kulmana.",
+    "Lookup failed ({e}). Type the height in and choose the time zone from the menu.": "Haku epäonnistui ({e}). Kirjoita korkeus ja valitse aikavyöhyke valikosta.",
+    "Searching…": "Haetaan…", "Search failed ({e}).": "Haku epäonnistui ({e}).",
+    "No places found for “{q}”.": "Paikkaa ”{q}” ei löytynyt.",
+    "{name}: ground elevation {z} m a.s.l., now used as the height": "{name}: maanpinnan korkeus {z} m mpy, käytetään nyt korkeutena",
+    "; time zone {tz}.": "; aikavyöhyke {tz}.",
+    "{name}: time zone {tz}.": "{name}: aikavyöhyke {tz}.",
+    "saana_msg": "Saana: huippu 1029 m mpy, 556 m Kilpisjärven yläpuolella, joten korkeutena käytetään 556 m (Käsin-tila).",
+    "Loading terrain…": "Ladataan maastoa…",
+    "Loading elevation tiles {d}/{n}…": "Ladataan korkeusaineistoa {d}/{n}…",
+    "Ground {g} m a.s.l. · eye {e} m above it · highest horizon {a}° toward {dir} ({az}°), {km} km away": "Maanpinta {g} m mpy · silmät {e} m sen yllä · korkein horisontti {a}° suunnassa {dir} ({az}°), {km} km päässä",
+    " · {f} of {n} tiles missing": " · {f}/{n} karttaruutua puuttuu",
+    "Couldn't compute the terrain horizon ({e}). Showing the flat horizon instead.": "Maaston horisonttia ei voitu laskea ({e}). Näytetään tasainen horisontti.",
+    "Link copied ✓": "Linkki kopioitu ✓", "Copy failed": "Kopiointi epäonnistui",
+    "Couldn't copy automatically. The link is: {url}": "Automaattinen kopiointi ei onnistunut. Linkki: {url}",
+    "In use now: Astronomy Engine {v}.": "Käytössä: Astronomy Engine {v}.",
+    "In use now: the low-precision fallback (Astronomy Engine didn't load).": "Käytössä: karkeampi varamenetelmä (Astronomy Engine ei latautunut).",
+    "The map couldn't load (no internet connection?). Type the coordinates below instead.": "Kartta ei latautunut (ei verkkoyhteyttä?). Kirjoita koordinaatit alle.",
+    "Saana summit": "Saanan huippu",
+    "Sunrise, sunset and twilight in {place} through {year}": "Auringonnousu, -lasku ja hämärä: {place} vuonna {year}"
+  },
+  sv: {
+    "Sunrise, sunset, polar night and midnight sun": "Soluppgång, solnedgång, polarnatt och midnattssol",
+    header_sub: "Klicka på kartan eller skriv in koordinater. Observatörens höjd och bergen vid horisonten påverkar båda datumen.",
+    "Created by Aki Havulinna and Claude": "Skapad av Aki Havulinna och Claude",
+    "Search for a place, e.g. Kilpisjärvi or Tromsø": "Sök en plats, t.ex. Kilpisjärvi eller Tromsø",
+    "Search": "Sök",
+    "Latitude (°, north +)": "Latitud (°, norr +)",
+    "Longitude (°, east +)": "Longitud (°, öster +)",
+    "Horizon": "Horisont",
+    "Flat (ignore terrain)": "Plan (utan terräng)",
+    "Manual": "Manuell",
+    "Real terrain": "Verklig terräng",
+    "Eye height above ground (m)": "Ögonhöjd över marken (m)",
+    "Recompute": "Räkna om",
+    "Observer height above the horizon (m)": "Observatörens höjd över horisonten (m)",
+    "Look up": "Hämta",
+    "Terrain horizon (°, + = mountains)": "Terränghorisont (°, + = berg)",
+    "Year": "År",
+    "Time zone": "Tidszon",
+    auto_lbl: "När jag klickar på kartan, hämta markhöjd och tidszon och använd höjden som observatörshöjd",
+    "How the height and horizon are used": "Hur höjd och horisont används",
+    "Results": "Resultat",
+    "Period": "Period", "Starts": "Börjar", "Ends": "Slutar", "Days": "Dagar",
+    "Sun's altitude through the year": "Solens höjd under året",
+    "at solar noon": "vid sann middag", "at solar midnight": "vid sann midnatt", "threshold h0": "gräns h0",
+    "Horizon from terrain": "Horisont från terrängen",
+    "Terrain": "Terräng",
+    hz_note: "Solbanorna inkluderar ljusbrytning. För muspekaren över soluppgångsdiagrammet för att se den dagens bana.",
+    "Sunrise and sunset": "Soluppgång och solnedgång",
+    "Chart size:": "Diagramstorlek:",
+    "Moving average for fastest changes": "Glidande medelvärde för snabbaste förändringar",
+    "none (1 day)": "inget (1 dag)", "3 days": "3 dagar", "7 days": "7 dagar", "15 days": "15 dagar",
+    "Twilight zones": "Skymningszoner",
+    "Compare…": "Jämför…", "vs": "mot", "Copy link": "Kopiera länk", "Share…": "Dela…",
+    "Download CSV": "Ladda ner CSV", "Download SVG": "Ladda ner SVG", "Download PNG": "Ladda ner PNG",
+    "Sunrise": "Soluppgång", "Sunset": "Solnedgång", "Solar noon": "Sann middag",
+    "Solstice / equinox": "Solstånd / dagjämning", "DST change": "Byte till/från sommartid",
+    "Polar night": "Polarnatt", "Midnight sun": "Midnattssol",
+    "Civil twilight (0 to −6°)": "Borgerlig skymning (0 till −6°)",
+    "Nautical (−6 to −12°)": "Nautisk (−6 till −12°)",
+    "Astronomical (−12 to −18°)": "Astronomisk (−12 till −18°)",
+    "Night (below −18°)": "Natt (under −18°)",
+    "Sun up but behind terrain": "Solen uppe men bakom terrängen",
+    "Sunrise/sunset over a flat horizon": "Upp-/nedgång vid plan horisont",
+    "Darkness for aurora watching": "Mörker för norrskensskådning",
+    "Dark enough when the sun is below": "Tillräckligt mörkt när solen är under",
+    "−6° (end of civil twilight)": "−6° (borgerlig skymning slut)",
+    "−12° (end of nautical twilight)": "−12° (nautisk skymning slut)",
+    "−18° (astronomical darkness)": "−18° (astronomiskt mörker)",
+    "Dark, Moon below the horizon": "Mörkt, månen under horisonten",
+    "Dark, but the Moon is up": "Mörkt, men månen är uppe",
+    "Moon phase (new → full)": "Månfas (ny → full)",
+    "Credits and licences": "Källor och licenser",
+    "Place and date": "Plats och datum", "USNO": "USNO", "This app": "Den här appen",
+    acc_title: "Jämförelse med US Naval Observatory (USNO)",
+    acc_note: "(USNO:s tider är avrundade till minuten; appens beräknas direkt i din webbläsare, plan horisont)",
+    "Install app": "Installera appen",
+    "Polar night and midnight sun, {year}": "Polarnatt och midnattssol {year}",
+    "days of polar night in {year}": "dagar med polarnatt år {year}",
+    "days of midnight sun in {year}": "dagar med midnattssol år {year}",
+    "days with sunrise and sunset": "dagar med soluppgång och solnedgång",
+    "days without direct sun over the terrain": "dagar utan direkt sol över terrängen",
+    "nights with the sun above the terrain": "nätter med solen över terrängen",
+    "days with sun behind the terrain part of the day": "dagar med solen bakom terrängen en del av dagen",
+    "The sun rises and sets every day at this location.": "Här går solen upp och ner varje dag.",
+    "No direct sun (terrain)": "Ingen direkt sol (terräng)",
+    "Sun all night (terrain)": "Sol hela natten (terräng)",
+    "Polar night (kaamos)": "Polarnatt (kaamos)",
+    "Sun above terrain all night": "Solen över terrängen hela natten",
+    "before {d}": "före {d}", "after {d}": "efter {d}",
+    " · height {H} m · terrain {terr}° · threshold h0 = {h0}°": " · höjd {H} m · terräng {terr}° · gräns h0 = {h0}°",
+    " · flat sea-level horizon (h0 = {h0}°)": " · plan horisont vid havsytan (h0 = {h0}°)",
+    " · real terrain horizon (rows marked “terrain”); astronomical periods for a flat horizon": " · verklig terränghorisont (rader märkta ”terräng”); astronomiska perioder för plan horisont",
+    " · real terrain horizon: loading…": " · verklig terräng: laddar…",
+    "Earliest sunrise": "Tidigaste soluppgång", "Latest sunrise": "Senaste soluppgång",
+    "Earliest sunset": "Tidigaste solnedgång", "Latest sunset": "Senaste solnedgång",
+    "Sunrise earlier": "Soluppgången tidigareläggs", "Sunrise later": "Soluppgången senareläggs",
+    "Sunset earlier": "Solnedgången tidigareläggs", "Sunset later": "Solnedgången senareläggs",
+    "min/day": "min/dygn",
+    "DST begins": "Sommartid börjar", "DST ends": "Sommartid slutar",
+    "March equinox": "Vårdagjämning", "June solstice": "Sommarsolstånd",
+    "September equinox": "Höstdagjämning", "December solstice": "Vintersolstånd",
+    "Earliest and latest": "Tidigast och senast",
+    "Fastest daily changes": "Snabbaste dagliga förändringar",
+    "Solstices and equinoxes (local time)": "Solstånd och dagjämningar (lokal tid)",
+    "Daylight saving transitions": "Byten till och från sommartid",
+    "Day length (15th of each month)": "Dagens längd (den 15 varje månad)",
+    "First and last direct sun (15th of each month)": "Första och sista direkta sol (den 15 varje månad)",
+    "No clock changes in {tz}": "Inga klockbyten i {tz}",
+    "No sunrise or sunset this year": "Ingen soluppgång eller solnedgång i år",
+    "Sunrise and sunset in {place} {year}": "Soluppgång och solnedgång i {place} {year}",
+    "Local clock time ({tz})": "Lokal klocktid ({tz})",
+    "fastest daily changes: {n}-day moving average": "snabbaste förändringar: glidande medelvärde över {n} dagar",
+    "first and last direct sun over the real terrain (grey dashed: flat horizon)": "första och sista direkta sol över verklig terräng (grå streckad: plan horisont)",
+    "threshold h0 = {h0}°": "gräns h0 = {h0}°",
+    "times after midnight are drawn above 24:00": "tider efter midnatt ritas ovanför 24:00",
+    "dotted purple: {name}": "lila prickad: {name}",
+    "Local clock time": "Lokal klocktid",
+    "Today": "I dag", "Moon": "Månen",
+    "civil": "borgerlig", "nautical": "nautisk", "astron.": "astron.",
+    "Daylight": "Dagsljus", "Civil twilight": "Borgerlig skymning", "Nautical twilight": "Nautisk skymning",
+    "Astronomical twilight": "Astronomisk skymning", "Night": "Natt",
+    "sun": "solen", "Sun toward": "Solen mot", "horizon there": "horisonten där",
+    "night after {d}": "natten efter {d}", "early hours before {d}": "småtimmarna före {d}",
+    "First sun": "Första sol", "Last sun": "Sista sol", "Flat horizon": "Plan horisont",
+    "Day length": "Dagens längd",
+    "Midnight sun: the sun doesn't set": "Midnattssol: solen går inte ner",
+    "Polar night: the sun doesn't rise": "Polarnatt: solen går inte upp",
+    "No direct sun: it stays behind the terrain": "Ingen direkt sol: den stannar bakom terrängen",
+    "The sun stays above the terrain all night": "Solen stannar över terrängen hela natten",
+    "No sunrise or sunset": "Ingen soluppgång eller solnedgång",
+    "midnight sun": "midnattssol", "polar night": "polarnatt",
+    "Map lines: {r} sunrise and {s} sunset directions at the solstices": "Kartlinjer: {r} soluppgångens och {s} solnedgångens riktning vid solstånden",
+    "Hover over the sunrise/sunset chart to see any day and the sun's direction.": "För muspekaren över soluppgångsdiagrammet för att se vilken dag som helst och solens riktning.",
+    "sunrise": "soluppgång", "sunset": "solnedgång", "sun now": "solen nu",
+    "no sunrise or sunset": "ingen soluppgång eller solnedgång",
+    "Pinned ✓": "Fäst ✓", "Pin this place instead": "Fäst den här platsen i stället",
+    "Pin this place, then choose another one to compare with": "Fäst den här platsen och välj sedan en annan att jämföra med",
+    "Use the current place as the comparison": "Använd den aktuella platsen som jämförelse",
+    "Pinned {place} for comparison. Now choose another place on the map, by search or with a preset.": "{place} är fäst för jämförelse. Välj nu en annan plats på kartan, genom sökning eller bland de färdiga platserna.",
+    "{name} (flat horizon, its local time)": "{name} (plan horisont, dess lokala tid)",
+    "Darkness for aurora watching, {place} {year}": "Mörker för norrskensskådning i {place} {year}",
+    "Hours per night with the sun below {thr}°, split by whether the Moon is up.": "Timmar per natt med solen under {thr}°, uppdelat efter om månen är uppe.",
+    "{n} nights have some darkness · {h} dark hours in all, {m} of them without the Moon.": "{n} nätter har något mörker · {h} mörka timmar totalt, {m} av dem utan månen.",
+    "Clouds and aurora activity are not included.": "Moln och norrskensaktivitet ingår inte.",
+    "Night {a} → {b}": "Natten {a} → {b}",
+    "Dark (sun below {thr}°)": "Mörkt (solen under {thr}°)",
+    "Dark without the Moon": "Mörkt utan månen",
+    "Never dark enough: the sun stays above {thr}°": "Aldrig tillräckligt mörkt: solen stannar över {thr}°",
+    "New moon": "Nymåne", "Waxing crescent": "Tilltagande skära", "First quarter": "Första kvarteret",
+    "Waxing gibbous": "Tilltagande måne", "Full moon": "Fullmåne", "Waning gibbous": "Avtagande måne",
+    "Last quarter": "Sista kvarteret", "Waning crescent": "Avtagande skära",
+    "{p}% lit": "{p} % belyst",
+    "This chart needs Astronomy Engine for the Moon, which didn't load.": "Diagrammet behöver Astronomy Engine för månen, och det laddades inte.",
+    "Looking up elevation and time zone…": "Hämtar höjd och tidszon…",
+    "Ground elevation {z} m a.s.l. ({src})": "Markhöjd {z} m ö.h. ({src})",
+    ", now used as the height.": ", används nu som höjd.",
+    "Time zone {tz}.": "Tidszon {tz}.",
+    "In a valley, lower the height and enter the mountains as a terrain angle instead.": "I en dal: sänk höjden och ange bergen som terrängvinkel i stället.",
+    "Lookup failed ({e}). Type the height in and choose the time zone from the menu.": "Hämtningen misslyckades ({e}). Skriv in höjden och välj tidszon i menyn.",
+    "Searching…": "Söker…", "Search failed ({e}).": "Sökningen misslyckades ({e}).",
+    "No places found for “{q}”.": "Inga platser hittades för ”{q}”.",
+    "{name}: ground elevation {z} m a.s.l., now used as the height": "{name}: markhöjd {z} m ö.h., används nu som höjd",
+    "; time zone {tz}.": "; tidszon {tz}.",
+    "{name}: time zone {tz}.": "{name}: tidszon {tz}.",
+    "saana_msg": "Saana: toppen 1029 m ö.h., 556 m över Kilpisjärvi, så 556 m används som höjd (läget Manuell).",
+    "Loading terrain…": "Laddar terräng…",
+    "Loading elevation tiles {d}/{n}…": "Laddar höjddata {d}/{n}…",
+    "Ground {g} m a.s.l. · eye {e} m above it · highest horizon {a}° toward {dir} ({az}°), {km} km away": "Mark {g} m ö.h. · ögon {e} m över den · högsta horisont {a}° mot {dir} ({az}°), {km} km bort",
+    " · {f} of {n} tiles missing": " · {f} av {n} rutor saknas",
+    "Couldn't compute the terrain horizon ({e}). Showing the flat horizon instead.": "Terränghorisonten kunde inte beräknas ({e}). Visar plan horisont i stället.",
+    "Link copied ✓": "Länken kopierad ✓", "Copy failed": "Kopieringen misslyckades",
+    "Couldn't copy automatically. The link is: {url}": "Det gick inte att kopiera automatiskt. Länken är: {url}",
+    "In use now: Astronomy Engine {v}.": "Används nu: Astronomy Engine {v}.",
+    "In use now: the low-precision fallback (Astronomy Engine didn't load).": "Används nu: den enklare reservmetoden (Astronomy Engine laddades inte).",
+    "The map couldn't load (no internet connection?). Type the coordinates below instead.": "Kartan kunde inte laddas (ingen internetanslutning?). Skriv in koordinaterna nedan i stället.",
+    "Saana summit": "Saanas topp",
+    "Sunrise, sunset and twilight in {place} through {year}": "Soluppgång, solnedgång och skymning i {place} under {year}"
+  }
+};
+I18N.en.saana_msg = "Saana: summit 1029 m a.s.l., 556 m above Lake Kilpisjärvi, so 556 m is used as the height above the horizon (Manual mode).";
+
+Object.assign(I18N.fi, {"days_word": "päivää", "det1": "Aurinko on noussut, kun sen yläreuna saavuttaa näennäisen horisontin. Auringon keskipisteen rajakorkeus on", "det2": "<code>h0 = −0,833° − 2,076°·√H / 60 + maasto</code>", "det3": "−0,833° sisältää tavanomaisen valon taittumisen ja auringon säteen. √H-termi on merenpinnan horisontin painuma H metrin korkeudelta katsottuna, taittuminen mukaan lukien. Se pätee, kun maa auringon suunnassa on noin H metriä alempana, esimerkiksi rannikolla tai tunturin laella alangon yllä. Laaksossa aseta H nollaksi (tai korkeudeksesi laakson pohjasta) ja anna vuoret positiivisena maaston kulmana.", "det4": "”Hae” hakee <em>maanpinnan korkeuden merenpinnasta</em> ja aikavyöhykkeen Open-Meteosta (Copernicus DEM). Jos se ei onnistu, korkeutta haetaan OpenTopoDatasta ja sitten Open-Elevationista. Maanpinnan korkeus on sama kuin korkeutesi horisontin yläpuolella vain, jos ympäristö on lähellä merenpinnan tasoa, joten tarkista luku.", "det5": "Hämärävyöhykkeet: porvarillinen hämärä, kun auringon keskipiste on h0:n ja −6°:n välillä, nauttinen −6°:n ja −12°:n välillä, tähtitieteellinen −12°:n ja −18°:n välillä, yö alle −18°. Rajat ovat vakiintuneet eivätkä riipu korkeus- tai maastoasetuksista.", "det6": "Kaamos: auringon korkeus keskipäivällä jää alle h0:n. Yötön yö: sen korkeus keskiyöllä pysyy yli h0:n. Auringonnousu ja -lasku käyttävät samaa h0:aa. Auringon paikat lasketaan <a href=\"https://github.com/cosinekitty/astronomy\" target=\"_blank\" rel=\"noopener\">Astronomy Engine</a> -kirjastolla (VSOP87-teoria, testattu NOVAS- ja JPL Horizons -tietoja vasten 1 kaariminuutin tarkkuudella). Jos sitä ei saada ladattua, sivu käyttää karkeampia Astronomical Almanac -kaavoja. Todellinen nousu ja lasku voivat silti poiketa minuutin tai enemmän, koska valon taittuminen horisontin lähellä vaihtelee sään mukaan, varsinkin korkeilla leveysasteilla.", "attrib": "Korkeus, aikavyöhykkeet ja paikkahaku: <a href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener\">Open-Meteo.com</a> (<a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>), korkeus Copernicus DEM GLO-90 -mallista · maaston horisontti <a href=\"https://registry.opendata.aws/terrain-tiles/\" target=\"_blank\" rel=\"noopener\">Terrain Tiles</a> -aineistosta · paikannimet <a href=\"https://www.geonames.org/\" target=\"_blank\" rel=\"noopener\">GeoNames</a>-palvelusta. <a href=\"#credits\">Kaikki lähteet</a>", "disclaimer": "Tulokset ovat likimääräisiä, eikä niille anneta takuuta. Ne eivät sovellu navigointiin eivätkä turvallisuuskriittiseen käyttöön."});
+Object.assign(I18N.sv, {"days_word": "dagar", "det1": "Solen räknas som uppe när dess övre kant når den skenbara horisonten. Gränshöjden för solens mittpunkt är", "det2": "<code>h0 = −0,833° − 2,076°·√H / 60 + terräng</code>", "det3": "−0,833° täcker normal ljusbrytning och solens radie. √H-termen är hur mycket havshorisonten sänks sett från H meters höjd, ljusbrytning inräknad. Den stämmer när marken mot solen ligger ungefär H meter under dig, till exempel vid kusten eller på en fjälltopp ovanför lågland. I en dal: sätt H till 0 (eller din höjd över dalbotten) och ange bergen som en positiv terrängvinkel.", "det4": "”Hämta” hämtar <em>markens höjd över havet</em> och tidszonen från Open-Meteo (Copernicus DEM). Om det misslyckas provas OpenTopoData och sedan Open-Elevation för höjden. Markhöjden är lika med din höjd över horisonten bara när omgivningen ligger nära havsytan, så kontrollera värdet.", "det5": "Skymningszoner: borgerlig skymning när solens mittpunkt är mellan h0 och −6°, nautisk mellan −6° och −12°, astronomisk mellan −12° och −18°, natt under −18°. Gränserna är de vedertagna och beror inte på höjd- eller terränginställningarna.", "det6": "Polarnatt: solens höjd vid sann middag stannar under h0. Midnattssol: dess höjd vid sann midnatt stannar över h0. Soluppgång och solnedgång använder samma h0. Solens läge beräknas med <a href=\"https://github.com/cosinekitty/astronomy\" target=\"_blank\" rel=\"noopener\">Astronomy Engine</a> (VSOP87-teori, testad mot NOVAS och JPL Horizons med 1 bågminuts noggrannhet). Om det inte går att ladda använder sidan de enklare formlerna från Astronomical Almanac. Verklig soluppgång och solnedgång kan ändå skilja sig en minut eller mer, eftersom ljusbrytningen nära horisonten varierar med vädret, särskilt på höga breddgrader.", "attrib": "Höjd, tidszoner och platssökning: <a href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener\">Open-Meteo.com</a> (<a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>), höjd från Copernicus DEM GLO-90 · terränghorisont från <a href=\"https://registry.opendata.aws/terrain-tiles/\" target=\"_blank\" rel=\"noopener\">Terrain Tiles</a> · ortnamn från <a href=\"https://www.geonames.org/\" target=\"_blank\" rel=\"noopener\">GeoNames</a>. <a href=\"#credits\">Alla källor</a>", "disclaimer": "Resultaten är ungefärliga och lämnas utan garanti. De är inte avsedda för navigering eller säkerhetskritisk användning."});
+I18N.en.days_word = "days";
+function tt(key, vars) {
+  let s = (I18N[LANG] && I18N[LANG][key]) || I18N.en[key] || key;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m));
+  return s;
+}
+// Numbers with a decimal comma in Finnish and Swedish
+const nf = (x, d = 1) => { const s = (+x).toFixed(d); return LANG === "en" ? s : s.replace(".", ","); };
+const MONTH_NAMES = {
+  en: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],
+  fi: ["tammi","helmi","maalis","huhti","touko","kesä","heinä","elo","syys","loka","marras","joulu"],
+  sv: ["jan","feb","mar","apr","maj","jun","jul","aug","sep","okt","nov","dec"] };
+const WEEKDAY_NAMES = { en: ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], fi: ["su","ma","ti","ke","to","pe","la"], sv: ["sön","mån","tis","ons","tors","fre","lör"] };
+const monthShort = i => MONTH_NAMES[LANG][i];
+const monthTiny = i => LANG === "fi" ? MONTH_NAMES.fi[i].slice(0, 3) : MONTH_NAMES[LANG][i];
+const months = () => MONTH_NAMES[LANG];
+
 // ============================================================
 // Astronomy
 // ============================================================
@@ -607,9 +993,11 @@ function setTimeZone(tz) {
 // UI helpers
 // ============================================================
 const $ = id => document.getElementById(id);
-const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-const fmtDate = t => { const d = new Date(t); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
-const fmtDM = t => { const d = new Date(t); return `${String(d.getUTCDate()).padStart(2, "0")} ${MON[d.getUTCMonth()]}`; };
+// Dates: "1 Dec 2026" / "1.12.2026" / "1 dec 2026"
+const fmtDate = t => { const d = new Date(t);
+  return LANG === "fi" ? `${d.getUTCDate()}.${d.getUTCMonth() + 1}.${d.getUTCFullYear()}` : `${d.getUTCDate()} ${monthShort(d.getUTCMonth())} ${d.getUTCFullYear()}`; };
+const fmtDM = t => { const d = new Date(t);
+  return LANG === "fi" ? `${d.getUTCDate()}.${d.getUTCMonth() + 1}.` : `${String(d.getUTCDate()).padStart(2, "0")} ${monthShort(d.getUTCMonth())}`; };
 const fmtHM = h => {
   if (!isFinite(h)) return "–";
   let m = Math.round(h * 60); const neg = m < 0; m = ((m % 1440) + 1440) % 1440;
@@ -636,7 +1024,7 @@ async function fetchJSON(url) {
 
 async function lookup({ setHeight = true } = {}) {
   const lat = +$("lat").value, lon = +$("lon").value;
-  setStatus("Looking up elevation and time zone…");
+  setStatus(tt("Looking up elevation and time zone…"));
   const errors = [];
   let elev = null, tz = null, source = null;
 
@@ -666,14 +1054,14 @@ async function lookup({ setHeight = true } = {}) {
   if (elev !== null) {
     const z = Math.round(elev);
     if (setHeight) $("elev").value = Math.max(0, z);
-    parts.push(`Ground elevation ${z} m a.s.l. (${source})` + (setHeight ? ", now used as the height." : "."));
+    parts.push(tt("Ground elevation {z} m a.s.l. ({src})", { z, src: source }) + (setHeight ? tt(", now used as the height.") : "."));
   }
-  if (tz) { setTimeZone(tz); parts.push(`Time zone ${tz}.`); }
+  if (tz) { setTimeZone(tz); parts.push(tt("Time zone {tz}.", { tz })); }
   if (elev !== null || tz) {
     setStatus(parts.join(" ") + (elev !== null && elev > 50 && setHeight
-      ? " In a valley, lower the height and enter the mountains as a terrain angle instead." : ""));
+      ? " " + tt("In a valley, lower the height and enter the mountains as a terrain angle instead.") : ""));
   } else {
-    setStatus("Lookup failed (" + errors.join("; ") + "). Type the height in and choose the time zone from the menu.", true);
+    setStatus(tt("Lookup failed ({e}). Type the height in and choose the time zone from the menu.", { e: errors.join("; ") }), true);
   }
   update();
 }
@@ -699,38 +1087,38 @@ function update() {
   const tPeriods = ty ? terrainPeriods(ty, year) : null;
 
   // ---- Panel 2
-  $("title").textContent = `Polar night and midnight sun, ${year}`;
+  $("title").textContent = tt("Polar night and midnight sun, {year}", { year });
   $("params").textContent =
     `${Math.abs(lat).toFixed(4)}°${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(4)}°${lon >= 0 ? "E" : "W"}` +
-    (mode === "manual" ? ` · height ${H} m · terrain ${terr}° · threshold h0 = ${h0.toFixed(3)}°`
-     : mode === "flat" ? ` · flat sea-level horizon (h0 = ${h0.toFixed(3)}°)`
-     : ty ? ` · real terrain horizon (rows marked “terrain”); astronomical periods for a flat horizon`
-          : ` · real terrain horizon: loading…`);
+    (mode === "manual" ? tt(" · height {H} m · terrain {terr}° · threshold h0 = {h0}°", { H, terr: nf(terr, 1), h0: nf(h0, 3) })
+     : mode === "flat" ? tt(" · flat sea-level horizon (h0 = {h0}°)", { h0: nf(h0, 3) })
+     : ty ? tt(" · real terrain horizon (rows marked “terrain”); astronomical periods for a flat horizon")
+          : tt(" · real terrain horizon: loading…"));
 
   const y0 = Date.UTC(year, 0, 1), y1 = Date.UTC(year, 11, 31);
   const inYear = days.filter(d => d.t >= y0 && d.t <= y1);
   const nNight = inYear.filter(d => d.noon < h0).length;
   const nSun = inYear.filter(d => d.midnight > h0).length;
   $("summary").innerHTML = `
-    <div class="stat"><b>${nNight}</b><span>days of polar night in ${year}</span></div>
-    <div class="stat"><b>${nSun}</b><span>days of midnight sun in ${year}</span></div>
-    <div class="stat"><b>${inYear.length - nNight - nSun}</b><span>days with sunrise and sunset</span></div>` +
+    <div class="stat"><b>${nNight}</b><span>${tt("days of polar night in {year}", { year })}</span></div>
+    <div class="stat"><b>${nSun}</b><span>${tt("days of midnight sun in {year}", { year })}</span></div>
+    <div class="stat"><b>${inYear.length - nNight - nSun}</b><span>${tt("days with sunrise and sunset")}</span></div>` +
     (ty ? (() => {
       const tIn = ty.days.filter(d => d.t >= y0 && d.t <= y1);
-      return `<div class="stat"><b>${tIn.filter(d => d.noSun).length}</b><span>days without direct sun over the terrain</span></div>
-        <div class="stat"><b>${tIn.filter(d => d.midSun).length}</b><span>nights with the sun above the terrain</span></div>
-        <div class="stat"><b>${tIn.filter(d => !d.noSun && !d.midSun).length}</b><span>days with sun behind the terrain part of the day</span></div>`;
+      return `<div class="stat"><b>${tIn.filter(d => d.noSun).length}</b><span>${tt("days without direct sun over the terrain")}</span></div>
+        <div class="stat"><b>${tIn.filter(d => d.midSun).length}</b><span>${tt("nights with the sun above the terrain")}</span></div>
+        <div class="stat"><b>${tIn.filter(d => !d.noSun && !d.midSun).length}</b><span>${tt("days with sun behind the terrain part of the day")}</span></div>`;
     })() : "");
 
   const allPeriods = periods.concat(tPeriods || []);
   $("tbody").innerHTML = allPeriods.length === 0
-    ? `<tr><td colspan="4" class="small">The sun rises and sets every day at this location.</td></tr>`
+    ? `<tr><td colspan="4" class="small">${tt("The sun rises and sets every day at this location.")}</td></tr>`
     : allPeriods.map(p => {
         const col = isDarkPeriod(p.type) ? "var(--night)" : "var(--day)";
-        const a = p.openStart ? "before " + fmtDate(p.start) : fmtDate(p.start);
-        const b = p.openEnd ? "after " + fmtDate(p.end) : fmtDate(p.end);
+        const a = p.openStart ? tt("before {d}", { d: fmtDate(p.start) }) : fmtDate(p.start);
+        const b = p.openEnd ? tt("after {d}", { d: fmtDate(p.end) }) : fmtDate(p.end);
         const n = (p.openStart || p.openEnd) ? "≥ " + p.days : p.days;
-        return `<tr><td><span class="swatch" style="background:${col}"></span>${p.type === "No direct sun" ? "No direct sun (terrain)" : p.type === "Sun all night" ? "Sun all night (terrain)" : p.type}</td>
+        return `<tr><td><span class="swatch" style="background:${col}"></span>${tt(p.type === "No direct sun" ? "No direct sun (terrain)" : p.type === "Sun all night" ? "Sun all night (terrain)" : p.type)}</td>
                 <td>${a}</td><td>${b}</td><td class="num">${n}</td></tr>`;
       }).join("");
 
@@ -743,15 +1131,33 @@ function update() {
   drawMapSun();
   updateCompareUI();
 
-  document.title = `Sunrise and sunset in ${placeName} ${year}`;
+  document.title = tt("Sunrise and sunset in {place} {year}", { place: placeName, year });
   syncHash();
 }
 
 // ============================================================
 // Panel 2 chart
 // ============================================================
+// Today's date in the selected time zone, as a UTC date stamp; null if not in `year`
+function todayStamp(year, tz) {
+  const now = Date.now(), lt = new Date(now + tzOffsetMs(now, tz || "UTC"));
+  const d = Date.UTC(lt.getUTCFullYear(), lt.getUTCMonth(), lt.getUTCDate());
+  return lt.getUTCFullYear() === year ? d : null;
+}
+function todayLine(X, yTop, yBot, year, tz, W, label = false) {
+  const d = todayStamp(year, tz);
+  if (d === null) return "";
+  const x = X(d + DAY / 2).toFixed(1);
+  let s = `<line x1="${x}" x2="${x}" y1="${yTop}" y2="${yBot}" stroke="#d1242f" stroke-width="1.4"/>`;
+  s += `<path d="M${x - 5},${yTop} h10 l-5,6 z" fill="#d1242f"/>`;
+  if (label) {
+    const nearRight = +x > W - 70;     // near the right edge: put the label on the left
+    s += `<text x="${nearRight ? +x - 7 : +x + 7}" y="${yTop + 11}" text-anchor="${nearRight ? "end" : "start"}" font-size="11" font-weight="600" fill="#d1242f" class="halo-white">${tt("Today")}</text>`;
+  }
+  return s;
+}
 function drawAltitudeChart(days, periods, h0, year) {
-  const W = 380, Hh = 240, m = { l: 34, r: 6, t: 8, b: 22 };
+  const W = 380, Hh = 240, m = { l: 34, r: 24, t: 8, b: 22 };
   const pw = W - m.l - m.r, ph = Hh - m.t - m.b;
   const y0 = Date.UTC(year, 0, 1), y1 = Date.UTC(year + 1, 0, 1);
   const vals = days.flatMap(d => [d.noon, d.midnight]).concat([h0]);
@@ -762,32 +1168,36 @@ function drawAltitudeChart(days, periods, h0, year) {
     const a = Math.max(p.start, y0), b = Math.min(p.end + DAY, y1);
     s += `<rect x="${X(a)}" y="${m.t}" width="${X(b) - X(a)}" height="${ph}" fill="${p.type === "Polar night" ? "#3B4A6B" : "#E8A317"}" opacity="0.14"/>`;
   });
-  // Twilight bands (sun's altitude ranges)
-  [[h0, -6, "#DCE6F4", "civil"], [-6, -12, "#B4C6E4", "nautical"], [-12, -18, "#8CA3CF", "astron."]].forEach(([a, b, c, name]) => {
+  // Twilight bands (sun's altitude ranges); their names are drawn last, on top
+  let bandText = "";
+  [[h0, -6, "#DCE6F4", tt("civil")], [-6, -12, "#B4C6E4", tt("nautical")], [-12, -18, "#8CA3CF", tt("astron.")]].forEach(([a, b, c, name]) => {
     const ya = Y(Math.min(a, hi)), yb = Y(Math.max(b, lo));
     if (yb > ya) {
       s += `<rect x="${m.l}" y="${ya}" width="${pw}" height="${yb - ya}" fill="${c}" opacity="0.55"/>`;
-      if (yb - ya > 9) s += `<text x="${m.l + 4}" y="${(ya + yb) / 2 + 3.5}" font-size="9.5">${name}</text>`;
+      if (yb - ya > 9) bandText += `<text x="${m.l + 4}" y="${(ya + yb) / 2 + 3.5}" font-size="9.5" class="halo">${name}</text>`;
     }
   });
   for (let v = lo; v <= hi; v += 10) {
     s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eceff2"/>`;
     s += `<text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v}°</text>`;
   }
-  MONTHS.forEach((name, i) => {
+  months().forEach((name, i) => {
     const t = Date.UTC(year, i, 1);
     s += `<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${m.t + ph}" stroke="#eceff2"/>`;
-    s += `<text x="${X(Date.UTC(year, i, 15))}" y="${Hh - 8}" text-anchor="middle">${name}</text>`;
+    s += `<text x="${X(Date.UTC(year, i, 15))}" y="${Hh - 8}" text-anchor="middle">${monthTiny(i)}</text>`;
   });
   s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(h0)}" y2="${Y(h0)}" stroke="#777" stroke-dasharray="5 4"/>`;
-  s += `<text x="${W - m.r - 4}" y="${Y(h0) - 5}" text-anchor="end">h0 = ${h0.toFixed(2)}°</text>`;
+  // h0 in the right margin, clear of the curves
+  s += `<text x="${W - m.r + 3}" y="${Y(h0) + 3.5}" font-size="10" fill="#555">h0</text>`;
   const path = key => days.map((d, i) => `${i ? "L" : "M"}${X(d.t + DAY / 2).toFixed(1)},${Y(d[key]).toFixed(1)}`).join("");
   s += `<path d="${path("noon")}" fill="none" stroke="#B85C00" stroke-width="2"/>`;
   s += `<path d="${path("midnight")}" fill="none" stroke="#2166AC" stroke-width="2"/>`;
+  s += todayLine(X, m.t, m.t + ph, year, $("tz").value, 380);
+  s += bandText;
   s += `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="none" stroke="#d8dde3"/>`;
   $("chart").innerHTML = s;
 }
-const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
 
 // ============================================================
 // Real horizon from terrain data (Terrarium elevation tiles on AWS)
@@ -805,7 +1215,9 @@ const terrainKey = (lat, lon, eye) => `${(+lat).toFixed(4)},${(+lon).toFixed(4)}
 const eyeHeight = () => Math.max(0, +$("eye").value || 0);
 const terrainReady = (lat, lon) => !!terrain.profile && terrain.key === terrainKey(lat, lon, eyeHeight());
 const COMPASS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
-const compass = az => COMPASS[Math.round((((az % 360) + 360) % 360) / 22.5) % 16];
+const COMPASS8 = { fi: ["P", "KO", "I", "KA", "E", "LO", "L", "LU"], sv: ["N", "NO", "O", "SO", "S", "SV", "V", "NV"] };
+const compass = az => LANG === "en" ? COMPASS[Math.round((((az % 360) + 360) % 360) / 22.5) % 16]
+                                     : COMPASS8[LANG][Math.round((((az % 360) + 360) % 360) / 45) % 8];
 
 function lonLatToTile(lat, lon, z) {
   const n = 2 ** z, la = Math.max(-85.05, Math.min(85.05, lat)) * RAD;
@@ -961,11 +1373,11 @@ function terrainPeriods(ty, year) {
 }
 
 const isDarkPeriod = t => t === "Polar night" || t === "No direct sun";
-const periodLabel = (t, tz) => ({
+const periodLabel = (k, tz) => tt(({
   "Polar night": tz === "Europe/Helsinki" ? "Polar night (kaamos)" : "Polar night",
   "Midnight sun": "Midnight sun",
   "No direct sun": "No direct sun (terrain)",
-  "Sun all night": "Sun above terrain all night" })[t] || t;
+  "Sun all night": "Sun above terrain all night" })[k] || k);
 
 // ---- Running it from the UI ----
 let terrTimer = null;
@@ -980,29 +1392,34 @@ async function runHorizon(force = false) {
   if (!force && terrain.key === key && terrain.profile) { update(); return; }
   const token = ++terrain.token;
   $("terrstatus").className = "small";
-  $("terrstatus").textContent = "Loading terrain…";
+  $("terrstatus").textContent = tt("Loading terrain…");
   try {
     const r = await computeHorizon(lat, lon, eye, (d, n) => {
-      if (token === terrain.token) $("terrstatus").textContent = `Loading elevation tiles ${d}/${n}…`;
+      if (token === terrain.token) $("terrstatus").textContent = tt("Loading elevation tiles {d}/{n}…", { d, n });
     });
     if (token !== terrain.token) return;
     Object.assign(terrain, { profile: r.profile, dist: r.dist, ground: r.ground, eye, key });
     terrain.yearCache.clear();
     let iMax = 0; r.profile.forEach((v, i) => { if (v > r.profile[iMax]) iMax = i; });
     const azMax = iMax * AZ_STEP;
-    terrain.info = `Ground ${Math.round(r.ground)} m a.s.l. · eye ${eye} m above it · highest horizon ` +
-      `${r.profile[iMax].toFixed(1)}° toward ${compass(azMax)} (${azMax.toFixed(0)}°), ${(r.dist[iMax] / 1000).toFixed(1)} km away` +
-      (r.failed ? ` · ${r.failed} of ${r.total} tiles missing` : "");
+    terrain.infoArgs = { g: Math.round(r.ground), e: eye, a: r.profile[iMax], az: azMax, km: r.dist[iMax] / 1000, f: r.failed, n: r.total };
+    terrain.info = terrainInfo();
     $("terrstatus").textContent = terrain.info;
   } catch (e) {
     if (token !== terrain.token) return;
     terrain.profile = null; terrain.key = "";
     $("terrstatus").className = "small err-text";
-    $("terrstatus").textContent = `Couldn't compute the terrain horizon (${e.message}). Showing the flat horizon instead.`;
+    $("terrstatus").textContent = tt("Couldn't compute the terrain horizon ({e}). Showing the flat horizon instead.", { e: e.message });
   }
   update();
 }
 
+function terrainInfo() {
+  const a = terrain.infoArgs; if (!a) return "";
+  return tt("Ground {g} m a.s.l. · eye {e} m above it · highest horizon {a}° toward {dir} ({az}°), {km} km away",
+            { g: a.g, e: nf(a.e, 1).replace(/[.,]0$/, ""), a: nf(a.a, 1), dir: compass(a.az), az: a.az.toFixed(0), km: nf(a.km, 1) }) +
+         (a.f ? tt(" · {f} of {n} tiles missing", { f: a.f, n: a.n }) : "");
+}
 // ---- Horizon profile chart ----
 function drawHorizonCard(year, hoverDay = null) {
   const lat = +$("lat").value, lon = +$("lon").value;
@@ -1053,7 +1470,7 @@ function drawHorizonCard(year, hoverDay = null) {
   s += `<path d="${t}" fill="#7d7260" fill-opacity="0.78" stroke="#4f4636" stroke-width="0.8" clip-path="url(#hzclip)"/>`;
   s += `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="none" stroke="#d8dde3"/>`;
   $("hzchart").innerHTML = s;
-  $("hzsub").textContent = terrain.info;
+  $("hzsub").textContent = terrainInfo();
   $("hzhover").hidden = hoverDay === null;
   if (hoverDay !== null) $("hzhoverdate").textContent = fmtDate(hoverDay);
 }
@@ -1113,13 +1530,13 @@ function computeSunYear(lat, lon, year, h0, tz, smooth, ty = null) {
   for (let i = 1; i < sun.length; i++) {
     if (sun[i].off !== sun[i - 1].off) dst.push({
       d: sun[i].d, dir: Math.sign(sun[i].off - sun[i - 1].off),
-      label: (sun[i].off > sun[i - 1].off ? "DST begins" : "DST ends") + "\n" + fmtDM(sun[i].d) });
+      label: tt(sun[i].off > sun[i - 1].off ? "DST begins" : "DST ends") + "\n" + fmtDM(sun[i].d) });
   }
   // Solstices / equinoxes, as local dates
   const seasons = seasonsUTC(year).map(s => {
     const lt = s.t + tzOffsetMs(s.t, tz);
     const d = Date.UTC(new Date(lt).getUTCFullYear(), new Date(lt).getUTCMonth(), new Date(lt).getUTCDate());
-    return { event: s.event, t: s.t, d, label: s.event + "\n" + fmtDM(d) };
+    return { event: s.event, t: s.t, d, label: tt(s.event) + "\n" + fmtDM(d) };
   });
 
   // Extrema and fastest changes (ties -> middle date, as in R)
@@ -1135,7 +1552,7 @@ function computeSunYear(lat, lon, year, h0, tz, smooth, ty = null) {
     if (!row) return;
     const y = series === "Sunrise" ? row.rise : row.set;
     events.push({ d: row.d, y, series, cat, event, rate,
-      label: event + "\n" + fmtDM(row.d) + (rate !== undefined ? "\n" + (rate >= 0 ? "+" : "−") + Math.abs(rate).toFixed(2) + " min/day" : "") });
+      label: tt(event) + "\n" + fmtDM(row.d) + (rate !== undefined ? "\n" + (rate >= 0 ? "+" : "−") + nf(Math.abs(rate), 2) + " " + tt("min/day") : "") });
   };
   add(ext("rise", "min"), "Earliest sunrise", "Sunrise", "ext");
   add(ext("rise", "max"), "Latest sunrise", "Sunrise", "ext");
@@ -1192,15 +1609,22 @@ function boxEdgePoint(b, ax, ay) {
   return [cx + dx * Math.min(s, 1), cy + dy * Math.min(s, 1)];
 }
 
-let lastSvg3 = "", lastW3 = 980, chart3State = null;
+let lastSvg3 = "", lastW3 = 980, chart3State = null, lastCsvRows = null;
 
+function chartWidth() {
+  const w = ($("chart3wrap") && $("chart3wrap").clientWidth) || 980;
+  return Math.round(Math.max(560, Math.min(980, w * 1.15)));
+}
 function drawSunChart(lat, lon, year, h0, periods, ty = null) {
   const tz = $("tz").value || "UTC";
   const smooth = +$("smooth").value;
   const { sun, dst, seasons, events } = computeSunYear(lat, lon, year, h0, tz, smooth, ty);
   document.querySelectorAll(".lg-terr").forEach(e => e.hidden = !ty);
 
-  const W = 980, Hh = 640, m = { l: 58, r: 10, t: 12, b: 32 };
+  // Narrow screens get a smaller drawing so the text stays readable
+  const W = chartWidth(), Hh = Math.round(W * 640 / 980), m = { l: 58, r: 10, t: 12, b: 32 };
+  $("chart3").setAttribute("viewBox", `0 0 ${W} ${Hh}`);
+  lastW3 = W;
   const pw = W - m.l - m.r, ph = Hh - m.t - m.b;
   const y0d = Date.UTC(year, 0, 1), y1d = Date.UTC(year + 1, 0, 1);
 
@@ -1209,7 +1633,7 @@ function drawSunChart(lat, lon, year, h0, periods, ty = null) {
   const cmpOn = compare && !sameSpot(compare, lat, lon);
   const cmp = cmpOn ? computeSunYear(compare.lat, compare.lon, year, -0.833, compare.tz, smooth, null).sun : null;
   document.querySelectorAll(".lg-cmp").forEach(e => e.hidden = !cmpOn);
-  if (cmpOn) $("lgcmp").textContent = `${compare.name} (flat horizon, its local time)`;
+  if (cmpOn) $("lgcmp").textContent = tt("{name} (flat horizon, its local time)", { name: compare.name });
   const both = cmp ? sun.concat(cmp) : sun;
   const rises = both.flatMap(r => [r.rise, r.flatRise]).filter(isFinite), sets = both.flatMap(r => [r.set, r.flatSet]).filter(isFinite);
   let lo = Math.min(1.5, rises.length ? Math.floor(Math.min(...rises)) - 0.5 : 1.5);
@@ -1289,7 +1713,7 @@ function drawSunChart(lat, lon, year, h0, periods, ty = null) {
     const hh = ((v % 24) + 24) % 24;
     s += `<text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="#5f6670">${String(hh).padStart(2, "0")}:00</text>`;
   }
-  MONTHS.forEach((name, i) => {
+  months().forEach((name, i) => {
     const t = Date.UTC(year, i, 1), te = Date.UTC(year, i + 1, 1);
     s += `<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${m.t + ph}" stroke="${twilight ? "#4a5260" : "#d9dde2"}" stroke-opacity="${twilight ? 0.4 : 1}" stroke-dasharray="4 4"/>`;
     s += `<text x="${(X(t) + X(te)) / 2}" y="${Hh - 10}" text-anchor="middle" font-size="13" fill="#5f6670">${name}</text>`;
@@ -1330,9 +1754,12 @@ function drawSunChart(lat, lon, year, h0, periods, ty = null) {
   s += curveBoth("rise", COL.Sunrise, 2.6);
   s += curveBoth("set", COL.Sunset, 2.6);
 
+  // Today
+  s += todayLine(X, m.t, m.t + ph, year, tz, W, true);
   // ---------- Labels ----------
   const bounds = { x0: m.l + 2, x1: W - m.r - 2, y0: m.t + 2, y1: m.t + ph - 2 };
   const obstacles = [];
+  { const td = todayStamp(year, tz); if (td !== null) obstacles.push({ x: X(td + DAY / 2) + 4, y: m.t, w: 44, h: 16 }); }
   // curve points as obstacles
   sun.forEach((r, i) => {
     if (i % 2) return;
@@ -1350,7 +1777,7 @@ function drawSunChart(lat, lon, year, h0, periods, ty = null) {
   // Polar period labels: fixed, at the top of their band
   periods.forEach(p => {
     const a = Math.max(p.start, y0d), b = Math.min(p.end + DAY, y1d);
-    const label = `${periodLabel(p.type, tz)}\n${fmtDM(p.start)} – ${fmtDM(p.end)}\n(${p.days} days)`;
+    const label = `${periodLabel(p.type, tz)}\n${fmtDM(p.start)} – ${fmtDM(p.end)}\n(${p.days} ${tt("days_word")})`;
     const sz = boxSize(label, FS);
     let x = a <= y0d ? X(a) + 4 : b >= y1d ? X(b) - sz.w - 4 : (X(a) + X(b)) / 2 - sz.w / 2;
     x = Math.min(Math.max(x, bounds.x0), bounds.x1 - sz.w);
@@ -1399,7 +1826,7 @@ function drawSunChart(lat, lon, year, h0, periods, ty = null) {
 
   s += points + labels;
   s += `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="none" stroke="#d8dde3"/>`;
-  s += `<text transform="translate(16 ${m.t + ph / 2}) rotate(-90)" text-anchor="middle" font-size="13" fill="#5f6670">Local clock time</text>`;
+  s += `<text transform="translate(16 ${m.t + ph / 2}) rotate(-90)" text-anchor="middle" font-size="13" fill="#5f6670">${tt("Local clock time")}</text>`;
   $("chart3").innerHTML = s +
     `<g id="cross3" style="display:none" pointer-events="none">` +
     `<line id="crossx" y1="${m.t}" y2="${m.t + ph}" stroke="#1f2328" stroke-width="0.8" stroke-dasharray="3 3"/>` +
@@ -1408,29 +1835,43 @@ function drawSunChart(lat, lon, year, h0, periods, ty = null) {
   chart3State = { lat, lon, h0, lo, hi, m, pw, ph, y0d, y1d, sun, periods, tz, twilight, ty, year, cmp };
 
   // Titles
-  $("title3").textContent = `Sunrise and sunset in ${placeName} ${year}`;
-  $("sub3").textContent = `Local clock time (${tz}) · fastest daily changes: ${smooth}-day moving average · ` +
-    (ty ? `first and last direct sun over the real terrain (grey dashed: flat horizon)` : `threshold h0 = ${h0.toFixed(2)}°`) +
-    ` · times after midnight are drawn above 24:00` +
-    (cmp ? ` · dotted purple: ${compare.name}` : "");
+  $("title3").textContent = tt("Sunrise and sunset in {place} {year}", { place: placeName, year });
+  $("sub3").textContent = tt("Local clock time ({tz})", { tz }) + " · " + tt("fastest daily changes: {n}-day moving average", { n: smooth }) + " · " +
+    (ty ? tt("first and last direct sun over the real terrain (grey dashed: flat horizon)") : tt("threshold h0 = {h0}°", { h0: nf(h0, 2) })) +
+    " · " + tt("times after midnight are drawn above 24:00") +
+    (cmp ? " · " + tt("dotted purple: {name}", { name: compare.name }) : "");
 
   // Event tables (like the R script's printed output)
   const tbl = (title, rows) => `<table><thead><tr><th colspan="3">${title}</th></tr></thead><tbody>${rows}</tbody></table>`;
   const evRows = events.filter(e => e.cat === "ext").map(e =>
-    `<tr><td>${e.event}</td><td>${fmtDate(e.d)}</td><td class="num">${fmtHM(e.y)}</td></tr>`).join("");
+    `<tr><td>${tt(e.event)}</td><td>${fmtDate(e.d)}</td><td class="num">${fmtHM(e.y)}</td></tr>`).join("");
   const chRows = events.filter(e => e.cat === "chg").map(e =>
-    `<tr><td>${e.event}</td><td>${fmtDate(e.d)}</td><td class="num">${(e.rate >= 0 ? "+" : "−") + Math.abs(e.rate).toFixed(2)} min/day</td></tr>`).join("");
+    `<tr><td>${tt(e.event)}</td><td>${fmtDate(e.d)}</td><td class="num">${(e.rate >= 0 ? "+" : "−") + nf(Math.abs(e.rate), 2)} ${tt("min/day")}</td></tr>`).join("");
   const seRows = seasons.map(e => {
     const lt = e.t + tzOffsetMs(e.t, tz);
-    return `<tr><td>${e.event}</td><td>${fmtDate(e.d)}</td><td class="num">${new Date(lt).toISOString().slice(11, 16)}</td></tr>`;
+    return `<tr><td>${tt(e.event)}</td><td>${fmtDate(e.d)}</td><td class="num">${new Date(lt).toISOString().slice(11, 16)}</td></tr>`;
   }).join("");
-  const dsRows = dst.length ? dst.map(e => `<tr><td>${e.dir > 0 ? "DST begins" : "DST ends"}</td><td>${fmtDate(e.d)}</td><td></td></tr>`).join("")
-                            : `<tr><td colspan="3" class="small">No clock changes in ${esc(tz)}</td></tr>`;
+  const dsRows = dst.length ? dst.map(e => `<tr><td>${tt(e.dir > 0 ? "DST begins" : "DST ends")}</td><td>${fmtDate(e.d)}</td><td></td></tr>`).join("")
+                            : `<tr><td colspan="3" class="small">${tt("No clock changes in {tz}", { tz: esc(tz) })}</td></tr>`;
   $("events").innerHTML =
-    tbl("Earliest and latest", evRows || `<tr><td class="small" colspan="3">No sunrise or sunset this year</td></tr>`) +
-    tbl("Fastest daily changes", chRows || `<tr><td class="small" colspan="3">–</td></tr>`) +
-    tbl("Solstices and equinoxes (local time)", seRows) +
-    tbl("Daylight saving transitions", dsRows);
+    tbl(tt("Earliest and latest"), evRows || `<tr><td class="small" colspan="3">${tt("No sunrise or sunset this year")}</td></tr>`) +
+    tbl(tt("Fastest daily changes"), chRows || `<tr><td class="small" colspan="3">–</td></tr>`) +
+    tbl(tt("Solstices and equinoxes (local time)"), seRows) +
+    tbl(tt("Daylight saving transitions"), dsRows) +
+    tbl(ty ? tt("First and last direct sun (15th of each month)") : tt("Day length (15th of each month)"),
+      months().map((_, i) => {
+        const r = sun.find(x => x.d === Date.UTC(year, i, 15)), p = sun.find(x => x.d === Date.UTC(year, i, 14));
+        if (!r) return "";
+        const len = isFinite(r.rise) && isFinite(r.set) ? (r.set - r.rise) * 60 : null;
+        const lenP = p && isFinite(p.rise) && isFinite(p.set) ? (p.set - p.rise) * 60 : null;
+        const polar = periods.find(q => r.d >= q.start && r.d <= q.end);
+        const txt = len !== null
+          ? `${fmtHM(r.rise)} – ${fmtHM(r.set)}`
+          : (polar ? periodLabel(polar.type, tz) : "–");
+        const chg = len !== null && lenP !== null ? ` <span class="small">(${len >= lenP ? "+" : "−"}${nf(Math.abs(len - lenP), 1)} ${tt("min/day")})</span>` : "";
+        return `<tr><td>${fmtDM(Date.UTC(year, i, 15))}</td><td>${txt}</td><td class="num">${len !== null ? fmtLen(len) + chg : ""}</td></tr>`;
+      }).join(""));
+  lastCsvRows = { sun, year, tz, lat, lon, ty };
 
   lastSvg3 = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">` +
     `<text x="${m.l}" y="0" font-size="1" fill="none"> </text>` + s + `</svg>`;
@@ -1469,7 +1910,7 @@ function hoverChart(ev) {
     if (sunMargin(alt, az) > 0) band = 0;
     else if (alt + refractionDeg(alt) + 0.267 > 0) band = 5;
     else band = alt >= -6 ? 1 : alt >= -12 ? 2 : alt >= -18 ? 3 : 4;
-    hzLine = `<br><span class="k">Sun toward</span> ${compass(az)} ${az.toFixed(0)}° · <span class="k">horizon there</span> ${hz >= 0 ? "+" : "−"}${Math.abs(hz).toFixed(1)}°`;
+    hzLine = `<br><span class="k">${tt("Sun toward")}</span> ${compass(az)} ${az.toFixed(0)}° · <span class="k">${tt("horizon there")}</span> ${hz >= 0 ? "+" : "−"}${nf(Math.abs(hz), 1)}°`;
   }
 
   // That day's sunrise / sunset
@@ -1478,26 +1919,26 @@ function hoverChart(ev) {
   if (isFinite(r.rise) && isFinite(r.set)) {
     const len = Math.round((r.set - r.rise) * 60);
     dayInfo = st.ty
-      ? `<span class="k">First sun</span> ${fmtHM(r.rise)} &nbsp; <span class="k">Last sun</span> ${fmtHM(r.set)}<br>` +
-        `<span class="k">Flat horizon</span> ${fmtHM(r.flatRise)} – ${fmtHM(r.flatSet)}`
-      : `<span class="k">Sunrise</span> ${fmtHM(r.rise)} &nbsp; <span class="k">Sunset</span> ${fmtHM(r.set)}<br>` +
-        `<span class="k">Day length</span> ${Math.floor(len / 60)} h ${String(len % 60).padStart(2, "0")} min`;
+      ? `<span class="k">${tt("First sun")}</span> ${fmtHM(r.rise)} &nbsp; <span class="k">${tt("Last sun")}</span> ${fmtHM(r.set)}<br>` +
+        `<span class="k">${tt("Flat horizon")}</span> ${fmtHM(r.flatRise)} – ${fmtHM(r.flatSet)}`
+      : `<span class="k">${tt("Sunrise")}</span> ${fmtHM(r.rise)} &nbsp; <span class="k">${tt("Sunset")}</span> ${fmtHM(r.set)}<br>` +
+        `<span class="k">${tt("Day length")}</span> ${Math.floor(len / 60)} h ${String(len % 60).padStart(2, "0")} min`;
   } else {
-    dayInfo = polar ? ({ "Midnight sun": "Midnight sun: the sun doesn't set",
+    dayInfo = tt(polar ? ({ "Midnight sun": "Midnight sun: the sun doesn't set",
                          "Polar night": "Polar night: the sun doesn't rise",
                          "No direct sun": "No direct sun: it stays behind the terrain",
                          "Sun all night": "The sun stays above the terrain all night" })[polar.type]
-                    : "No sunrise or sunset";
+                    : "No sunrise or sunset");
   }
   const d = new Date(clockDate);
   const hm = fmtHM(clockH).replace(/ \(.*\)$/, "");
   $("tip3").innerHTML =
-    `<b>${WEEKDAY[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${hm}</b>` +
-    (dayShift ? `<br><span class="k">${dayShift > 0 ? "night after" : "early hours before"} ${fmtDM(r.d)}</span>` : "") +
-    `<br><span class="band" style="background:${BANDS[band][1]}"></span>${BANDS[band][0]} · sun ${alt >= 0 ? "+" : "−"}${Math.abs(alt).toFixed(1)}°` +
+    `<b>${WEEKDAY_NAMES[LANG][d.getUTCDay()]} ${fmtDate(clockDate)}, ${hm}</b>` +
+    (dayShift ? `<br><span class="k">${tt(dayShift > 0 ? "night after {d}" : "early hours before {d}", { d: fmtDM(r.d) })}</span>` : "") +
+    `<br><span class="band" style="background:${BANDS[band][1]}"></span>${tt(BANDS[band][0])} · ${tt("sun")} ${alt >= 0 ? "+" : "−"}${nf(Math.abs(alt), 1)}°` +
     hzLine +
     `<br>${dayInfo}` +
-    `<br><span class="k">Solar noon</span> ${fmtHM(r.noon)}` +
+    `<br><span class="k">${tt("Solar noon")}</span> ${fmtHM(r.noon)}` +
     (st.cmp ? (() => {
       const c = st.cmp[i];
       if (!c) return "";
@@ -1508,7 +1949,7 @@ function hoverChart(ev) {
       return `<br><span style="color:#7B3FA0"><b style="font-size:12.5px">${esc(compare.name)}</b></span> ` +
         (lenCmp !== null ? `${fmtHM(c.rise)} – ${fmtHM(c.set)}, ${fmtLen(lenCmp)}${diff}`
           : (() => { const dec = declination((r.d - J2000) / DAY + 0.5 - compare.lon / 360);
-                     return Math.abs(compare.lat + dec) - 90 > -0.833 ? "midnight sun" : "polar night"; })());
+                     return tt(Math.abs(compare.lat + dec) - 90 > -0.833 ? "midnight sun" : "polar night"); })());
     })() : "");
 
   if (st.ty) drawHorizonCard(st.year, r.d);
@@ -1534,8 +1975,8 @@ function leaveChart() {
   if (chart3State && chart3State.ty && !$("hzhover").hidden) drawHorizonCard(chart3State.year);
   const c = $("cross3"); if (c) c.style.display = "none";
 }
-$("chart3").addEventListener("mousemove", hoverChart);
-$("chart3").addEventListener("mouseleave", leaveChart);
+["pointermove", "pointerdown"].forEach(e => $("chart3").addEventListener(e, hoverChart));
+$("chart3").addEventListener("pointerleave", e => { if (e.pointerType !== "touch") leaveChart(); });
 
 // ============================================================
 // #3  Sun directions on the map
@@ -1573,21 +2014,22 @@ function drawMapSun(row = null, tCursor = null) {
     if (isFinite(st.set)) line(sunAltAzAt(st.set, lat, lon)[1], "#2166AC", 2, "3 6", 0.7);
   });
   const lg = $("maplegend");
-  let html = `Map lines: <span style="color:#B85C00">┅</span> sunrise and <span style="color:#2166AC">┅</span> sunset directions at the solstices`;
+  let html = tt("Map lines: {r} sunrise and {s} sunset directions at the solstices",
+    { r: `<span style="color:#B85C00">┅</span>`, s: `<span style="color:#2166AC">┅</span>` });
   if (row) {
     const parts = [];
-    if (isFinite(row.riseUTC)) { const az = sunAltAzAt(row.riseUTC, lat, lon)[1]; line(az, "#B85C00", 4.5); parts.push(`<b style="color:#B85C00">sunrise</b> ${compass(az)} ${az.toFixed(0)}°`); }
-    if (isFinite(row.setUTC)) { const az = sunAltAzAt(row.setUTC, lat, lon)[1]; line(az, "#2166AC", 4.5); parts.push(`<b style="color:#2166AC">sunset</b> ${compass(az)} ${az.toFixed(0)}°`); }
+    if (isFinite(row.riseUTC)) { const az = sunAltAzAt(row.riseUTC, lat, lon)[1]; line(az, "#B85C00", 4.5); parts.push(`<b style="color:#B85C00">${tt("sunrise")}</b> ${compass(az)} ${az.toFixed(0)}°`); }
+    if (isFinite(row.setUTC)) { const az = sunAltAzAt(row.setUTC, lat, lon)[1]; line(az, "#2166AC", 4.5); parts.push(`<b style="color:#2166AC">${tt("sunset")}</b> ${compass(az)} ${az.toFixed(0)}°`); }
     if (tCursor !== null) {
       const [alt, az] = sunAltAzAt(tCursor, lat, lon);
       if (alt > -0.833) {
         line(az, "#E8A317", 3.5);
         L.circleMarker(destPoint(lat, lon, az, len), { radius: 7, color: "#b07800", weight: 1.5, fillColor: "#FFD24A", fillOpacity: 1, interactive: false }).addTo(sunLayer);
-        parts.push(`<b style="color:#b07800">sun now</b> ${compass(az)} ${az.toFixed(0)}°`);
+        parts.push(`<b style="color:#b07800">${tt("sun now")}</b> ${compass(az)} ${az.toFixed(0)}°`);
       }
     }
-    html = `<b>${fmtDM(row.d)}</b>: ${parts.join(" · ") || "no sunrise or sunset"}<br>` + html;
-  } else html += `. Hover over the sunrise/sunset chart to see any day and the sun's direction.`;
+    html = `<b>${fmtDM(row.d)}</b>: ${parts.join(" · ") || tt("no sunrise or sunset")}<br>` + html;
+  } else html += ". " + tt("Hover over the sunrise/sunset chart to see any day and the sun's direction.");
   if (lg) lg.innerHTML = html;
 }
 
@@ -1600,13 +2042,13 @@ function updateCompareUI() {
   const lat = +$("lat").value, lon = +$("lon").value;
   $("cmpchip").hidden = !compare;
   if (compare) $("cmpname").textContent = compare.name;
-  $("pinbtn").textContent = !compare ? "Compare…" : sameSpot(compare, lat, lon) ? "Pinned ✓" : "Pin this place instead";
-  $("pinbtn").title = !compare ? "Pin this place, then choose another one to compare with"
-                               : "Use the current place as the comparison";
+  $("pinbtn").textContent = tt(!compare ? "Compare…" : sameSpot(compare, lat, lon) ? "Pinned ✓" : "Pin this place instead");
+  $("pinbtn").title = tt(!compare ? "Pin this place, then choose another one to compare with"
+                                  : "Use the current place as the comparison");
 }
 function pinCurrent() {
   compare = { lat: +$("lat").value, lon: +$("lon").value, name: placeName, tz: $("tz").value };
-  setStatus(`Pinned ${placeName} for comparison. Now choose another place on the map, by search or with a preset.`);
+  setStatus(tt("Pinned {place} for comparison. Now choose another place on the map, by search or with a preset.", { place: placeName }));
   update();
 }
 function clearCompare() { compare = null; update(); }
@@ -1667,7 +2109,7 @@ function darkNights(lat, lon, year, thr, tz) {
     const mid = d + DAY - (lon / 15) * HOUR;                         // ~ local solar midnight
     const illum = Astronomy.Illumination(Astronomy.Body.Moon, Astronomy.MakeTime(new Date(mid))).phase_fraction;
     const phase = Astronomy.MoonPhase(Astronomy.MakeTime(new Date(mid)));
-    rows.push({ d, dark, moonless, illum, waxing: phase < 180, first, last });
+    rows.push({ d, dark, moonless, illum, phase, waxing: phase < 180, first, last });
   }
   if (darkCache.size > 8) darkCache.clear();
   darkCache.set(key, rows);
@@ -1678,7 +2120,7 @@ let chart4State = null;
 function drawDarkChart(lat, lon, year) {
   const card = $("darkCard");
   if (!HAS_AE) {
-    $("chart4").innerHTML = ""; $("sub4").textContent = "This chart needs Astronomy Engine for the Moon, which didn't load.";
+    $("chart4").innerHTML = ""; $("sub4").textContent = tt("This chart needs Astronomy Engine for the Moon, which didn't load.");
     return;
   }
   const thr = +$("darkth").value, tz = $("tz").value || "UTC";
@@ -1692,7 +2134,7 @@ function drawDarkChart(lat, lon, year) {
     s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eceff2"/>`;
     s += `<text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="#5f6670">${v} h</text>`;
   }
-  MONTHS.forEach((name, i) => {
+  months().forEach((name, i) => {
     const t = Date.UTC(year, i, 1), te = Date.UTC(year, i + 1, 1);
     s += `<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${m.t + ph}" stroke="#d9dde2" stroke-dasharray="4 4"/>`;
     s += `<text x="${(X(t) + X(te)) / 2}" y="${H - 10}" text-anchor="middle" font-size="13" fill="#5f6670">${name}</text>`;
@@ -1709,17 +2151,35 @@ function drawDarkChart(lat, lon, year) {
   });
   s += `<path d="${moonlitP}" fill="#9fb4d8" shape-rendering="crispEdges"/>`;
   s += `<path d="${moonlessP}" fill="#24305a" shape-rendering="crispEdges"/>`;
-  s += moonStrip + `<text x="${m.l - 8}" y="${m.t - 8}" text-anchor="end" font-size="11" fill="#5f6670">Moon</text>`;
+  s += moonStrip + `<text x="${m.l - 8}" y="${m.t - 8}" text-anchor="end" font-size="11" fill="#5f6670">${tt("Moon")}</text>`;
+  s += todayLine(X, m.t, m.t + ph, year, tz, W, true);
   s += `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="none" stroke="#d8dde3"/>`;
   s += `<line id="cross4" x1="0" x2="0" y1="${m.t - 16}" y2="${m.t + ph}" stroke="#1f2328" stroke-width="0.8" stroke-dasharray="3 3" style="display:none"/>`;
   $("chart4").innerHTML = s;
   chart4State = { rows, m, pw, y0d, y1d, tz, thr, year };
   const darkNightsN = rows.filter(r => r.dark > 0).length, total = rows.reduce((a, r) => a + r.dark, 0),
         totalMoonless = rows.reduce((a, r) => a + r.moonless, 0);
-  $("title4").textContent = `Darkness for aurora watching, ${placeName} ${year}`;
-  $("sub4").textContent = `Hours per night with the sun below ${String(thr).replace("-", "−")}°, split by whether the Moon is up. ` +
-    `${darkNightsN} nights have some darkness · ${Math.round(total)} dark hours in all, ${Math.round(totalMoonless)} of them without the Moon. ` +
-    `Clouds and aurora activity are not included.`;
+  $("title4").textContent = tt("Darkness for aurora watching, {place} {year}", { place: placeName, year });
+  $("sub4").textContent = tt("Hours per night with the sun below {thr}°, split by whether the Moon is up.", { thr: String(thr).replace("-", "−") }) + " " +
+    tt("{n} nights have some darkness · {h} dark hours in all, {m} of them without the Moon.", { n: darkNightsN, h: Math.round(total), m: Math.round(totalMoonless) }) + " " +
+    tt("Clouds and aurora activity are not included.");
+}
+// Moon phase icon. Lit side on the right while waxing (seen from the northern
+// hemisphere); mirrored in the southern hemisphere.
+function moonIcon(frac, waxing, lat, size = 22) {
+  const r = 10, rx = Math.abs(1 - 2 * frac) * r;
+  const right = waxing !== (lat < 0);             // lit limb on the right?
+  const gibbous = frac > 0.5;
+  // limb: top -> bottom along the lit side; terminator: bottom -> top
+  const limb = `A${r},${r} 0 0 ${right ? 1 : 0} 0,${r}`;
+  const term = `A${rx.toFixed(2)},${r} 0 0 ${right ? (gibbous ? 1 : 0) : (gibbous ? 0 : 1)} 0,${-r}`;
+  return `<svg class="moonico" width="${size}" height="${size}" viewBox="-12 -12 24 24" aria-hidden="true">` +
+    `<circle r="${r}" fill="#2a2d3a" stroke="#8a8f98" stroke-width="0.8"/>` +
+    (frac > 0.005 ? `<path d="M0,${-r} ${limb} ${term} z" fill="#f4eec8"/>` : "") + `</svg>`;
+}
+function moonPhaseName(deg) {
+  const names = ["New moon", "Waxing crescent", "First quarter", "Waxing gibbous", "Full moon", "Waning gibbous", "Last quarter", "Waning crescent"];
+  return tt(names[Math.round(((deg % 360) + 360) % 360 / 45) % 8]);
 }
 function hoverDark(ev) {
   const st = chart4State, svg = $("chart4");
@@ -1730,12 +2190,13 @@ function hoverDark(ev) {
   const i = Math.min(st.rows.length - 1, Math.max(0, Math.floor((p.x - st.m.l) / st.pw * st.rows.length)));
   const r = st.rows[i];
   const loc = t => { const d = new Date(t + tzOffsetMs(t, st.tz)); return d.toISOString().slice(11, 16); };
-  $("tip4").innerHTML = `<b>Night ${fmtDM(r.d)} → ${fmtDM(r.d + DAY)}</b><br>` +
+  const thrTxt = String(st.thr).replace("-", "−");
+  $("tip4").innerHTML = `<b>${tt("Night {a} → {b}", { a: fmtDM(r.d), b: fmtDM(r.d + DAY) })}</b><br>` +
     (r.dark > 0
-      ? `<span class="k">Dark (sun below ${String(st.thr).replace("-", "−")}°)</span> ${fmtLen(r.dark * 60)}, ${loc(r.first)}–${loc(r.last + 600000)}<br>` +
-        `<span class="k">Dark without the Moon</span> ${fmtLen(r.moonless * 60)}`
-      : `Never dark enough: the sun stays above ${String(st.thr).replace("-", "−")}°`) +
-    `<br><span class="k">Moon</span> ${Math.round(r.illum * 100)}% lit, ${r.waxing ? "waxing" : "waning"}`;
+      ? `<span class="k">${tt("Dark (sun below {thr}°)", { thr: thrTxt })}</span> ${fmtLen(r.dark * 60)}, ${loc(r.first)}–${loc(r.last + 600000)}<br>` +
+        `<span class="k">${tt("Dark without the Moon")}</span> ${fmtLen(r.moonless * 60)}`
+      : tt("Never dark enough: the sun stays above {thr}°", { thr: thrTxt })) +
+    `<br><span class="moonrow">${moonIcon(r.illum, r.waxing, +$("lat").value)} ${moonPhaseName(r.phase)}, ${tt("{p}% lit", { p: Math.round(r.illum * 100) })}</span>`;
   const c = $("cross4"); c.style.display = ""; c.setAttribute("x1", p.x); c.setAttribute("x2", p.x);
   const tip = $("tip4"), wrap = $("chart4wrap").getBoundingClientRect();
   tip.hidden = false;
@@ -1745,9 +2206,34 @@ function hoverDark(ev) {
   tip.style.left = Math.max(0, x) + "px"; tip.style.top = Math.max(0, y) + "px";
 }
 function leaveDark() { $("tip4").hidden = true; const c = $("cross4"); if (c) c.style.display = "none"; }
-$("chart4").addEventListener("mousemove", hoverDark);
-$("chart4").addEventListener("mouseleave", leaveDark);
+["pointermove", "pointerdown"].forEach(e => $("chart4").addEventListener(e, hoverDark));
+$("chart4").addEventListener("pointerleave", e => { if (e.pointerType !== "touch") leaveDark(); });
+// On touch screens a tooltip stays until you tap somewhere else
+document.addEventListener("pointerdown", e => {
+  if (e.pointerType !== "touch") return;
+  if (!e.target.closest("#chart3wrap")) leaveChart();
+  if (!e.target.closest("#chart4wrap")) leaveDark();
+});
 $("darkth").addEventListener("change", () => drawDarkChart(+$("lat").value, +$("lon").value, Math.round(+$("year").value)));
+
+// ---- Accuracy check against USNO (aa.usno.navy.mil, 2026, rise / transit / set) ----
+const USNO_REF = [
+  ["Helsinki", 60.1699, 24.9384, 2026, 5, 21, "03:54", "13:22", "22:50"],
+  ["Helsinki", 60.1699, 24.9384, 2026, 11, 21, "09:24", "12:18", "15:13"],
+  ["Kilpisjärvi", 69.0472, 20.7972, 2026, 2, 20, "06:37", "12:44", "18:54"],
+  ["Utsjoki", 69.9069, 27.0236, 2026, 0, 20, "11:13", "12:23", "13:33"],
+  ["Tromsø", 69.6489, 18.9551, 2026, 4, 10, "02:25", "12:41", "23:02"],
+  ["Longyearbyen", 78.2233, 15.6469, 2026, 3, 10, "03:49", "12:59", "22:17"]];
+function fillAccuracyTable() {
+  const keep = activeTable; activeTable = sunTable(2026);
+  $("acctable").innerHTML = USNO_REF.map(([n, lat, lon, y, mo, da, r, tr, st]) => {
+    const tz = n === "Tromsø" || n === "Longyearbyen" ? (n === "Tromsø" ? "Europe/Oslo" : "Arctic/Longyearbyen") : "Europe/Helsinki";
+    const x = sunTimes(Date.UTC(y, mo, da), lat, lon, -0.833);
+    const hm = t0 => { const d = new Date(t0 + tzOffsetMs(t0, tz)); return d.toISOString().slice(11, 19); };
+    return `<tr><td>${n}, ${fmtDM(Date.UTC(y, mo, da)).replace(/^0/, "")}</td><td>${r} · ${tr} · ${st}</td><td>${hm(x.rise)} · ${hm(x.noon)} · ${hm(x.set)}</td></tr>`;
+  }).join("");
+  activeTable = keep;
+}
 
 // ---- Downloads ----
 function fileBase() {
@@ -1775,6 +2261,28 @@ function titledSvg() {
       `<g transform="translate(0 ${head})">`)
     .replace(/<\/svg>$/, "</g></svg>");
 }
+// Daily table: local times; a time on the next or previous day carries its own date
+$("dlcsv").onclick = () => {
+  const c = lastCsvRows; if (!c) return;
+  const { sun, year, tz, lat, lon, ty } = c;
+  const lt = t0 => { if (!isFinite(t0)) return ""; const d = new Date(t0 + tzOffsetMs(t0, tz)); return d.toISOString().slice(0, 16).replace("T", " "); };
+  const head = ["date", "sunrise", "sunset", "solar_noon", "day_length_min",
+                "civil_dawn", "civil_dusk", "nautical_dawn", "nautical_dusk", "astronomical_dawn", "astronomical_dusk"];
+  if (ty) head.splice(4, 0, "flat_sunrise", "flat_sunset");
+  const lines = [head.join(",")];
+  sun.forEach(r => {
+    const tw = [-6, -12, -18].map(h => sunTimes(r.d, lat, lon, h));
+    const len = isFinite(r.riseUTC) && isFinite(r.setUTC) ? Math.round((r.setUTC - r.riseUTC) / 60000) : "";
+    const st = sunTimes(r.d, lat, lon, -0.833);
+    const row = [new Date(r.d).toISOString().slice(0, 10), lt(r.riseUTC), lt(r.setUTC), lt(st.noon), len];
+    if (ty) row.splice(4, 0, lt(isFinite(st.rise) && isFinite(st.set) ? st.rise : NaN), lt(isFinite(st.rise) && isFinite(st.set) ? st.set : NaN));
+    tw.forEach(x => row.push(lt(x.rise), lt(x.set)));
+    lines.push(row.join(","));
+  });
+  const meta = `# ${placeName}, ${lat.toFixed(4)}, ${lon.toFixed(4)}, time zone ${tz}, ${ty ? "real terrain horizon" : "horizon " + hzMode()}; ` +
+               `created with ${PUBLIC_URL}\n`;
+  download(new Blob([meta + lines.join("\n") + "\n"], { type: "text/csv" }), fileBase() + ".csv");
+};
 $("dlsvg").onclick = () => download(new Blob([titledSvg()], { type: "image/svg+xml" }), fileBase() + ".svg");
 $("dlpng").onclick = () => {
   const svg = titledSvg(), img = new Image(), scale = 2.5;
@@ -1819,13 +2327,13 @@ function setPoint(lat, lon, { pan = false, name = null } = {}) {
 
 PRESETS.forEach(([name, lat, lon, h, terr, tz]) => {
   const b = document.createElement("button");
-  b.textContent = name;
+  b.textContent = tt(name); b.dataset.name = name;
   b.onclick = () => {
     $("elev").value = h; $("horizon").value = terr; setTimeZone(tz);
     if (h > 0 && hzMode() === "flat") document.querySelector('input[name="hzmode"][value="manual"]').checked = true;
     setStatus(name === "Saana summit"
-      ? "Saana: summit 1029 m a.s.l., 556 m above Lake Kilpisjärvi, so 556 m is used as the height above the horizon (Manual mode)." : "");
-    setPoint(lat, lon, { pan: true, name });
+      ? tt("saana_msg") : "");
+    setPoint(lat, lon, { pan: true, name: tt(name) });
   };
   $("presets").appendChild(b);
 });
@@ -1853,7 +2361,7 @@ async function searchPlace() {
   const q = $("q").value.trim();
   if (!q) return;
   const res = $("qres");
-  res.hidden = false; res.innerHTML = `<div class="small" style="padding:6px 8px">Searching…</div>`;
+  res.hidden = false; res.innerHTML = `<div class="small" style="padding:6px 8px">${tt("Searching…")}</div>`;
   let items = [], errors = [];
   // 1) Open-Meteo geocoding: also gives the time zone and elevation
   try {
@@ -1874,7 +2382,7 @@ async function searchPlace() {
   }
   if (!items.length) {
     res.innerHTML = `<div class="small" style="padding:6px 8px">${errors.length
-      ? "Search failed (" + esc(errors.join("; ")) + ")." : "No places found for “" + esc(q) + "”."}</div>`;
+      ? tt("Search failed ({e}).", { e: esc(errors.join("; ")) }) : tt("No places found for “{q}”.", { q: esc(q) })}</div>`;
     return;
   }
   res.innerHTML = items.map((it, i) =>
@@ -1891,11 +2399,11 @@ function choosePlace(it) {
   const auto = $("auto").checked;
   if (auto && isFinite(it.elevation)) {
     $("elev").value = Math.max(0, Math.round(it.elevation));
-    setStatus(`${it.name}: ground elevation ${Math.round(it.elevation)} m a.s.l., now used as the height` +
-      (it.tz ? `; time zone ${it.tz}.` : ".") +
-      (it.elevation > 50 ? " In a valley, lower the height and enter the mountains as a terrain angle instead." : ""));
+    setStatus(tt("{name}: ground elevation {z} m a.s.l., now used as the height", { name: it.name, z: Math.round(it.elevation) }) +
+      (it.tz ? tt("; time zone {tz}.", { tz: it.tz }) : ".") +
+      (it.elevation > 50 ? " " + tt("In a valley, lower the height and enter the mountains as a terrain angle instead.") : ""));
   } else if (!auto) {
-    setStatus(it.tz ? `${it.name}: time zone ${it.tz}.` : "");
+    setStatus(it.tz ? tt("{name}: time zone {tz}.", { name: it.name, tz: it.tz }) : "");
   }
   setPoint(it.lat, it.lon, { pan: true, name: it.name });
   // Missing time zone or elevation (Nominatim results): look them up
@@ -1944,6 +2452,7 @@ function stateToHash() {
   if (mode === "dem" && eyeHeight() !== 2) p.set("eye", eyeHeight());
   if (compare) { p.set("cmp", `${compare.lat.toFixed(4)},${compare.lon.toFixed(4)}`); p.set("cmpname", compare.name); p.set("cmptz", compare.tz); }
   if ($("darkth").value !== "-12") p.set("dark", $("darkth").value);
+  if (LANG !== "en") p.set("lang", LANG);
   return "#" + p.toString();
 }
 
@@ -1992,6 +2501,7 @@ function applyHash(hash = location.hash) {
   compare = cm.length === 2 && cm.every(isFinite) && Math.abs(cm[0]) <= 90
     ? { lat: cm[0], lon: cm[1], name: p.get("cmpname") || `${cm[0].toFixed(2)}, ${cm[1].toFixed(2)}`,
         tz: validZone(p.get("cmptz") || "") ? p.get("cmptz") : $("tz").value } : null;
+  if (["en", "fi", "sv"].includes(p.get("lang"))) LANG = p.get("lang");
   const dk = p.get("dark");
   $("darkth").value = ["-6", "-12", "-18"].includes(dk) ? dk : "-12";
   if (marker) { marker.setLatLng([lat, lon]); map.setView([lat, lon], Math.max(map.getZoom(), 6)); }
@@ -2013,23 +2523,58 @@ $("copylink").onclick = async () => {
     try { ok = document.execCommand("copy"); } catch (e2) {}
     ta.remove();
   }
-  btn.textContent = ok ? "Link copied ✓" : "Copy failed";
+  btn.textContent = tt(ok ? "Link copied ✓" : "Copy failed");
   btn.classList.toggle("ok", ok);
-  if (!ok) setStatus("Couldn't copy automatically. The link is: " + url, true);
-  setTimeout(() => { btn.textContent = "Copy link"; btn.classList.remove("ok"); }, 1800);
+  if (!ok) setStatus(tt("Couldn't copy automatically. The link is: {url}", { url }), true);
+  setTimeout(() => { btn.textContent = tt("Copy link"); btn.classList.remove("ok"); }, 1800);
 };
 if (navigator.share) {
   $("sharebtn").hidden = false;
   $("sharebtn").onclick = () => navigator.share({
-    title: document.title, text: `Sunrise, sunset and twilight in ${placeName} through ${$("year").value}`, url: shareURL()
+    title: document.title, text: tt("Sunrise, sunset and twilight in {place} through {year}", { place: placeName, year: $("year").value }), url: shareURL()
   }).catch(() => {});
 }
 
+// Keep the English originals of the tagged texts, then translate the static page
+function captureEnglish() {
+  document.querySelectorAll("[data-i18n-html]").forEach(el => { const k = el.dataset.i18nHtml; if (!(k in I18N.en)) I18N.en[k] = el.innerHTML; });
+  document.querySelectorAll("[data-i18n]").forEach(el => { const k = el.dataset.i18n; if (!(k in I18N.en)) I18N.en[k] = el.textContent; });
+}
+function applyStatic() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = tt(el.dataset.i18n));
+  document.querySelectorAll("[data-i18n-html]").forEach(el => el.innerHTML = tt(el.dataset.i18nHtml));
+  document.querySelectorAll("[data-i18n-ph]").forEach(el => el.placeholder = tt(el.dataset.i18nPh));
+  document.querySelectorAll("[data-date]").forEach(el => {
+    const [mo, da] = el.dataset.date.split("-").map(Number);
+    el.textContent = fmtDM(Date.UTC(2026, mo, da)).replace(/^0/, "");
+  });
+  document.querySelectorAll(".langs button").forEach(b => b.classList.toggle("on", b.dataset.lang === LANG));
+  document.querySelectorAll("#presets button").forEach(b => b.textContent = tt(b.dataset.name));
+  if (typeof setEphemText === "function") setEphemText();
+  if ($("acctable")) fillAccuracyTable();
+}
+function setLanguage(lang) {
+  LANG = ["fi", "sv"].includes(lang) ? lang : "en";
+  try { localStorage.setItem("sunpanel-lang", LANG); } catch (e) {}
+  // a preset's name follows the language too
+  const pr = PRESETS.find(p => [p[0], I18N.fi[p[0]], I18N.sv[p[0]]].includes(placeName));
+  if (pr) placeName = tt(pr[0]);
+  applyStatic();
+  update();
+}
+document.querySelectorAll(".langs button").forEach(b => b.onclick = () => setLanguage(b.dataset.lang));
+captureEnglish();
+try { LANG = localStorage.getItem("sunpanel-lang") || "en"; } catch (e) { LANG = "en"; }
+if (!["en", "fi", "sv"].includes(LANG)) LANG = "en";
+
 fillTimeZones("Europe/Helsinki");
-$("ephem").textContent = HAS_AE
-  ? "In use now: Astronomy Engine " + (Astronomy.VERSION || "2.1.19") + "."
-  : "In use now: the low-precision fallback (Astronomy Engine didn't load).";
+const setEphemText = () => $("ephem").textContent = HAS_AE
+  ? tt("In use now: Astronomy Engine {v}.", { v: Astronomy.VERSION || "2.1.19" })
+  : tt("In use now: the low-precision fallback (Astronomy Engine didn't load).");
+setEphemText();
 const openedFromLink = applyHash();
+applyStatic();
 
 if (window.L) {
   map = L.map("map", { worldCopyJump: true }).setView(
@@ -2051,7 +2596,7 @@ if (window.L) {
 } else {
   const el = $("map");
   el.classList.add("offline");
-  el.textContent = "The map couldn't load (no internet connection?). Type the coordinates below instead.";
+  el.textContent = tt("The map couldn't load (no internet connection?). Type the coordinates below instead.");
 }
 
 // ---- Movable border between the columns ----
@@ -2104,6 +2649,27 @@ if (window.L) {
 
 update();
 scheduleHorizon();
+
+// ---- Offline use and installing as an app (only on https or localhost) ----
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+let installPrompt = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; $("installbtn").hidden = false; });
+$("installbtn").onclick = async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice.catch(() => {});
+  installPrompt = null; $("installbtn").hidden = true;
+};
+window.addEventListener("appinstalled", () => { $("installbtn").hidden = true; });
+// Redraw the main chart for the new width (phones turning, resized windows)
+let resizeTimer = null, lastChartW = 0;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { const w = chartWidth(); if (w !== lastChartW) { lastChartW = w; update(); } }, 250);
+});
+fillAccuracyTable();
 </script>
 </body>
 </html>

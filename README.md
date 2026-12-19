@@ -13,6 +13,9 @@ An interactive single-page app that shows, for any place on Earth and any year:
 - **sunrise and sunset directions on the map**, for the solstices and for any day
 - **darkness for aurora watching**: hours of dark sky per night, with and without the Moon
 - **comparison with a second place**, drawn on the same chart
+- **English, Finnish and Swedish** (EN · FI · SV, top right; English by default)
+- works **offline once loaded and can be installed as an app** on phones and computers
+- a **day length table**, a **daily CSV download** and a **Today** marker
 
 **Open the app:** https://akihav-utu.github.io/Sunrise_sunset/ (once GitHub Pages is enabled)
 or download `index.html` and open it in a browser.
@@ -45,8 +48,10 @@ or download `index.html` and open it in a browser.
   [Kilpisjärvi 2026 over the real terrain](https://akihav-utu.github.io/Sunrise_sunset/#lat=69.0472&lon=20.7972&place=Kilpisj%C3%A4rvi&year=2026&tz=Europe%2FHelsinki&horizon=terrain).
   Link settings: `lat`, `lon`, `place`, `h` (height, m), `terrain` (°), `year`, `tz`,
   `smooth` (days), `twilight=0`, `horizon=flat|terrain`, `eye` (m, for real terrain),
-  `cmp=lat,lon` with `cmpname` and `cmptz` for a comparison, and `dark=-6|-12|-18`.
-- Download the chart as SVG or PNG. Resize the chart with the size slider and the panels
+  `cmp=lat,lon` with `cmpname` and `cmptz` for a comparison, `dark=-6|-12|-18` and
+  `lang=fi|sv`.
+- Download the chart as SVG or PNG, or every day of the year as CSV (sunrise, sunset,
+  solar noon, day length and the three twilights, in local time). Resize the chart with the size slider and the panels
   with the divider between them.
 
 ## Method
@@ -75,6 +80,28 @@ or download `index.html` and open it in a browser.
 
 Everything is computed in the browser; the only network requests are for map tiles,
 place search, elevation and time zone.
+
+## Accuracy
+
+Sunrise, solar noon and sunset compared with the US Naval Observatory (flat horizon, 2026;
+USNO rounds to the minute). The same comparison is computed live under *How the height
+and horizon are used* in the app.
+
+| Place, date | USNO | This app |
+|---|---|---|
+| Helsinki, 21 Jun | 03:54 · 13:22 · 22:50 | 03:54:06 · 13:22:02 · 22:49:58 |
+| Helsinki, 21 Dec | 09:24 · 12:18 · 15:13 | 09:23:45 · 12:18:16 · 15:12:46 |
+| Kilpisjärvi, 20 Mar | 06:37 · 12:44 · 18:54 | 06:36:46 · 12:44:15 · 18:53:51 |
+| Utsjoki, 20 Jan | 11:13 · 12:23 · 13:33 | 11:13:12 · 12:22:53 · 13:33:26 |
+| Tromsø, 10 May | 02:25 · 12:41 · 23:02 | 02:25:20 · 12:40:33 · 23:02:00 |
+| Longyearbyen, 10 Apr | 03:49 · 12:59 · 22:17 | 03:48:52 · 12:58:41 · 22:16:55 |
+
+## Offline and installing
+
+On the published site the page registers a small service worker (`sw.js`), so after the
+first visit it opens and calculates without a network connection, including the terrain
+horizon for places already looked at. Maps, place search and new elevation data still need
+a connection. Browsers that support it show an *Install app* button.
 
 ## R scripts
 
