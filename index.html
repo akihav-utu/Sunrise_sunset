@@ -27,6 +27,7 @@
     --ink: #1f2328; --muted: #5f6670; --line: #d8dde3; --bg: #f6f7f9;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body {
     margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     color: var(--ink); background: var(--bg);
@@ -76,7 +77,7 @@
     main { grid-template-columns: 1fr; gap: 18px; }
     .col { display: contents; }
     .splitter { display: none; }
-    .area-loc { order: 1; } .area-sun { order: 2; } .area-polar { order: 3; } .area-horizon { order: 4; } .area-credits { order: 5; }
+    .area-loc { order: 1; } .area-sun { order: 2; } .area-dark { order: 3; } .area-polar { order: 4; } .area-horizon { order: 5; } .area-credits { order: 6; }
   }
   .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
   .search { position: relative; z-index: 2000; display: flex; gap: 8px; margin-bottom: 10px; }
@@ -149,13 +150,17 @@
   .legend i { display: inline-block; width: 22px; height: 0; border-top: 3px solid; vertical-align: 4px; margin-right: 6px; }
   #chart3wrap { position: relative; }
   #chart3 { cursor: crosshair; }
-  #tip3 {
+  #chart4 { display: block; width: 100%; height: auto; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; align-self: center; margin-bottom: 7px; padding: 3px 4px 3px 10px;
+          border: 1px solid #c9b6dc; background: #f4eefa; border-radius: 14px; font-size: 13px; color: #4b2a66; }
+  .chip button { border: 0; background: none; padding: 0 6px; font-size: 13px; color: #4b2a66; }
+  #tip3, #tip4 {
     position: absolute; pointer-events: none; z-index: 5; min-width: 190px;
     background: rgba(255,255,255,0.97); border: 1px solid var(--line); border-radius: 7px;
     box-shadow: 0 3px 12px rgba(0,0,0,0.12); padding: 7px 10px; font-size: 12.5px; line-height: 1.4;
   }
-  #tip3 b { font-size: 13.5px; }
-  #tip3 .k { color: var(--muted); }
+  #tip3 b, #tip4 b { font-size: 13.5px; }
+  #tip3 .k, #tip4 .k { color: var(--muted); }
   #tip3 .band { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: 0; border: 1px solid #b8c3d6; }
   #events { columns: 2 340px; column-gap: 28px; margin-top: 8px; }
   #events table { break-inside: avoid; margin-bottom: 10px; }
@@ -178,6 +183,7 @@
       <div id="qres" hidden></div>
     </div>
     <div id="map"></div>
+    <div id="maplegend" class="small" style="margin-top:5px;min-height:2.8em"></div>
 
     <div class="grid">
       <div>
@@ -313,6 +319,8 @@
         <label class="small" style="display:flex;gap:6px;align-items:center;margin:0 0 7px">
           <input id="twil" type="checkbox" checked> Twilight zones
         </label>
+        <button id="pinbtn">Compare…</button>
+        <span id="cmpchip" class="chip" hidden>vs <b id="cmpname"></b> <button id="cmpclear" title="Stop comparing" aria-label="Stop comparing">✕</button></span>
         <button id="copylink" title="Copy a link to exactly this view">Copy link</button>
         <button id="sharebtn" hidden>Share…</button>
         <button id="dlsvg">Download SVG</button>
@@ -333,12 +341,42 @@
       <span class="lg-tw"><span class="swatch" style="background:#6A80B0"></span>Night (below −18°)</span>
       <span class="lg-terr" hidden><span class="swatch" style="background:#E3DACA;border:1px solid #cfc3ad"></span>Sun up but behind terrain</span>
       <span class="lg-terr" hidden><i style="border-color:#8a8f98;border-top-style:dashed;border-top-width:2px"></i>Sunrise/sunset over a flat horizon</span>
+      <span class="lg-cmp" hidden><i style="border-color:#7B3FA0;border-top-style:dotted;border-top-width:3px"></i><span id="lgcmp"></span></span>
     </div>
     <div id="chart3wrap">
       <svg id="chart3" viewBox="0 0 980 640" role="img" aria-label="Sunrise and sunset chart"></svg>
       <div id="tip3" hidden></div>
     </div>
     <div id="events"></div>
+  </section>
+
+  <!-- ======================= Darkness for aurora watching ======================= -->
+  <section class="card area-dark" id="darkCard">
+    <div class="head3">
+      <div>
+        <h2 id="title4" style="margin:0">Darkness for aurora watching</h2>
+        <div class="small" id="sub4"></div>
+      </div>
+      <div class="ctl">
+        <div>
+          <label for="darkth">Dark enough when the sun is below</label>
+          <select id="darkth">
+            <option value="-6">−6° (end of civil twilight)</option>
+            <option value="-12" selected>−12° (end of nautical twilight)</option>
+            <option value="-18">−18° (astronomical darkness)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="legend">
+      <span><span class="swatch" style="background:#24305a"></span>Dark, Moon below the horizon</span>
+      <span><span class="swatch" style="background:#9fb4d8"></span>Dark, but the Moon is up</span>
+      <span><span class="swatch" style="background:linear-gradient(90deg,#282824,#ffffe6)"></span>Moon phase (new → full)</span>
+    </div>
+    <div id="chart4wrap" style="position:relative">
+      <svg id="chart4" viewBox="0 0 980 300" role="img" aria-label="Hours of darkness per night"></svg>
+      <div id="tip4" class="tip" hidden></div>
+    </div>
   </section>
   <!-- ======================= Credits ======================= -->
   <section class="card area-credits" id="credits">
@@ -701,6 +739,9 @@ function update() {
   // ---- Panel 3
   drawSunChart(lat, lon, year, h0, tPeriods || periods, ty);
   drawHorizonCard(year);
+  drawDarkChart(lat, lon, year);
+  drawMapSun();
+  updateCompareUI();
 
   document.title = `Sunrise and sunset in ${placeName} ${year}`;
   syncHash();
@@ -1164,7 +1205,13 @@ function drawSunChart(lat, lon, year, h0, periods, ty = null) {
   const y0d = Date.UTC(year, 0, 1), y1d = Date.UTC(year + 1, 0, 1);
 
   // Vertical range (as in the R script)
-  const rises = sun.flatMap(r => [r.rise, r.flatRise]).filter(isFinite), sets = sun.flatMap(r => [r.set, r.flatSet]).filter(isFinite);
+  // Comparison place: flat horizon, in its own local clock time
+  const cmpOn = compare && !sameSpot(compare, lat, lon);
+  const cmp = cmpOn ? computeSunYear(compare.lat, compare.lon, year, -0.833, compare.tz, smooth, null).sun : null;
+  document.querySelectorAll(".lg-cmp").forEach(e => e.hidden = !cmpOn);
+  if (cmpOn) $("lgcmp").textContent = `${compare.name} (flat horizon, its local time)`;
+  const both = cmp ? sun.concat(cmp) : sun;
+  const rises = both.flatMap(r => [r.rise, r.flatRise]).filter(isFinite), sets = both.flatMap(r => [r.set, r.flatSet]).filter(isFinite);
   let lo = Math.min(1.5, rises.length ? Math.floor(Math.min(...rises)) - 0.5 : 1.5);
   let hi = Math.max(23.5, sets.length ? Math.ceil(Math.max(...sets)) + 0.5 : 23.5);
   if (periods.length) hi += 1.8;
@@ -1258,9 +1305,9 @@ function drawSunChart(lat, lon, year, h0, periods, ty = null) {
   // drawn shifted by ±24 h: the next morning's sunrise at the top, the previous
   // evening's sunset at the bottom. Clipped to the plot area.
   s += `<clipPath id="plotclip"><rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}"/></clipPath>`;
-  const curve = (key, col, width, dash, shift = 0) => {
+  const curve = (key, col, width, dash, shift = 0, rows = sun) => {
     let d = "", pen = false, any = false;
-    sun.forEach(r => {
+    rows.forEach(r => {
       const v = r[key] + shift;
       if (!isFinite(v)) { pen = false; return; }
       if (v > lo - 1 && v < hi + 1) any = true;
@@ -1269,8 +1316,12 @@ function drawSunChart(lat, lon, year, h0, periods, ty = null) {
     if (!any) return "";
     return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${width}" ${dash ? `stroke-dasharray="${dash}"` : ""} stroke-linejoin="round" clip-path="url(#plotclip)"/>`;
   };
-  const curveBoth = (key, col, width, dash) =>
-    curve(key, col, width, dash) + curve(key, col, width, dash, key.toLowerCase().includes("rise") ? 24 : -24);
+  const curveBoth = (key, col, width, dash, rows = sun) =>
+    curve(key, col, width, dash, 0, rows) + curve(key, col, width, dash, key.toLowerCase().includes("rise") ? 24 : -24, rows);
+  if (cmp) {
+    s += curveBoth("rise", "#7B3FA0", 2, "1.5 3.5", cmp);
+    s += curveBoth("set", "#7B3FA0", 2, "1.5 3.5", cmp);
+  }
   s += curve("noon", COL.noon, 1.4, "6 4");
   if (ty) {                           // flat-horizon curves for comparison
     s += curveBoth("flatRise", "#6b7280", 1.3, "5 4");
@@ -1354,13 +1405,14 @@ function drawSunChart(lat, lon, year, h0, periods, ty = null) {
     `<line id="crossx" y1="${m.t}" y2="${m.t + ph}" stroke="#1f2328" stroke-width="0.8" stroke-dasharray="3 3"/>` +
     `<line id="crossy" x1="${m.l}" x2="${W - m.r}" stroke="#1f2328" stroke-width="0.8" stroke-dasharray="3 3"/>` +
     `<circle id="crossdot" r="3" fill="#1f2328"/></g>`;
-  chart3State = { lat, lon, h0, lo, hi, m, pw, ph, y0d, y1d, sun, periods, tz, twilight, ty, year };
+  chart3State = { lat, lon, h0, lo, hi, m, pw, ph, y0d, y1d, sun, periods, tz, twilight, ty, year, cmp };
 
   // Titles
   $("title3").textContent = `Sunrise and sunset in ${placeName} ${year}`;
   $("sub3").textContent = `Local clock time (${tz}) · fastest daily changes: ${smooth}-day moving average · ` +
     (ty ? `first and last direct sun over the real terrain (grey dashed: flat horizon)` : `threshold h0 = ${h0.toFixed(2)}°`) +
-    ` · times after midnight are drawn above 24:00`;
+    ` · times after midnight are drawn above 24:00` +
+    (cmp ? ` · dotted purple: ${compare.name}` : "");
 
   // Event tables (like the R script's printed output)
   const tbl = (title, rows) => `<table><thead><tr><th colspan="3">${title}</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -1445,9 +1497,22 @@ function hoverChart(ev) {
     `<br><span class="band" style="background:${BANDS[band][1]}"></span>${BANDS[band][0]} · sun ${alt >= 0 ? "+" : "−"}${Math.abs(alt).toFixed(1)}°` +
     hzLine +
     `<br>${dayInfo}` +
-    `<br><span class="k">Solar noon</span> ${fmtHM(r.noon)}`;
+    `<br><span class="k">Solar noon</span> ${fmtHM(r.noon)}` +
+    (st.cmp ? (() => {
+      const c = st.cmp[i];
+      if (!c) return "";
+      const lenMain = isFinite(r.rise) && isFinite(r.set) ? (r.set - r.rise) * 60 : null;
+      const lenCmp = isFinite(c.rise) && isFinite(c.set) ? (c.set - c.rise) * 60 : null;
+      const diff = lenMain !== null && lenCmp !== null
+        ? ` <span class="k">(${placeName} ${lenMain >= lenCmp ? "+" : "−"}${fmtLen(lenMain - lenCmp)})</span>` : "";
+      return `<br><span style="color:#7B3FA0"><b style="font-size:12.5px">${esc(compare.name)}</b></span> ` +
+        (lenCmp !== null ? `${fmtHM(c.rise)} – ${fmtHM(c.set)}, ${fmtLen(lenCmp)}${diff}`
+          : (() => { const dec = declination((r.d - J2000) / DAY + 0.5 - compare.lon / 360);
+                     return Math.abs(compare.lat + dec) - 90 > -0.833 ? "midnight sun" : "polar night"; })());
+    })() : "");
 
   if (st.ty) drawHorizonCard(st.year, r.d);
+  drawMapSun(r, r.d + (yH - r.off / HOUR) * HOUR);
 
   // Crosshair
   const cross = $("cross3"); cross.style.display = "";
@@ -1465,11 +1530,224 @@ function hoverChart(ev) {
 }
 function leaveChart() {
   $("tip3").hidden = true;
+  drawMapSun();
   if (chart3State && chart3State.ty && !$("hzhover").hidden) drawHorizonCard(chart3State.year);
   const c = $("cross3"); if (c) c.style.display = "none";
 }
 $("chart3").addEventListener("mousemove", hoverChart);
 $("chart3").addEventListener("mouseleave", leaveChart);
+
+// ============================================================
+// #3  Sun directions on the map
+// ============================================================
+// Sun's altitude and azimuth at an instant t (UTC ms)
+function sunAltAzAt(t, lat, lon) {
+  const c = sunCoords((t - J2000) / DAY);
+  const ut = (((t % DAY) + DAY) % DAY) / HOUR;
+  return sunAltAz(Math.sin(lat * RAD), Math.cos(lat * RAD), c.dec, 15 * (ut - 12 + c.eqt) + lon);
+}
+function destPoint(lat, lon, azDeg, dist) {
+  const d = dist / EARTH_R, A = azDeg * RAD, la1 = lat * RAD, lo1 = lon * RAD;
+  const la2 = Math.asin(Math.sin(la1) * Math.cos(d) + Math.cos(la1) * Math.sin(d) * Math.cos(A));
+  const lo2 = lo1 + Math.atan2(Math.sin(A) * Math.sin(d) * Math.cos(la1), Math.cos(d) - Math.sin(la1) * Math.sin(la2));
+  return [la2 / RAD, lo2 / RAD];
+}
+let sunLayer = null, mapLegend = null, mapSunArgs = [null, null];
+function drawMapSun(row = null, tCursor = null) {
+  mapSunArgs = [row, tCursor];
+  if (!map || !window.L) return;
+  if (!sunLayer) {
+    sunLayer = L.layerGroup().addTo(map);
+    map.on("zoomend", () => drawMapSun(...mapSunArgs));
+  }
+  sunLayer.clearLayers();
+  const lat = +$("lat").value, lon = +$("lon").value, year = Math.round(+$("year").value), tz = $("tz").value;
+  const mpp = 156543.03 * Math.cos(lat * RAD) / 2 ** map.getZoom();      // metres per screen pixel
+  const len = 140 * mpp;
+  const line = (az, color, weight, dash, opacity = 0.95) => L.polyline([[lat, lon], destPoint(lat, lon, az, len)],
+    { color, weight, dashArray: dash, opacity, interactive: false, lineCap: "round" }).addTo(sunLayer);
+  // Solstices, flat horizon
+  [Date.UTC(year, 5, 21), Date.UTC(year, 11, 21)].forEach(d => {
+    const st = sunTimes(d, lat, lon, -0.833);
+    if (isFinite(st.rise)) line(sunAltAzAt(st.rise, lat, lon)[1], "#B85C00", 2, "3 6", 0.7);
+    if (isFinite(st.set)) line(sunAltAzAt(st.set, lat, lon)[1], "#2166AC", 2, "3 6", 0.7);
+  });
+  const lg = $("maplegend");
+  let html = `Map lines: <span style="color:#B85C00">┅</span> sunrise and <span style="color:#2166AC">┅</span> sunset directions at the solstices`;
+  if (row) {
+    const parts = [];
+    if (isFinite(row.riseUTC)) { const az = sunAltAzAt(row.riseUTC, lat, lon)[1]; line(az, "#B85C00", 4.5); parts.push(`<b style="color:#B85C00">sunrise</b> ${compass(az)} ${az.toFixed(0)}°`); }
+    if (isFinite(row.setUTC)) { const az = sunAltAzAt(row.setUTC, lat, lon)[1]; line(az, "#2166AC", 4.5); parts.push(`<b style="color:#2166AC">sunset</b> ${compass(az)} ${az.toFixed(0)}°`); }
+    if (tCursor !== null) {
+      const [alt, az] = sunAltAzAt(tCursor, lat, lon);
+      if (alt > -0.833) {
+        line(az, "#E8A317", 3.5);
+        L.circleMarker(destPoint(lat, lon, az, len), { radius: 7, color: "#b07800", weight: 1.5, fillColor: "#FFD24A", fillOpacity: 1, interactive: false }).addTo(sunLayer);
+        parts.push(`<b style="color:#b07800">sun now</b> ${compass(az)} ${az.toFixed(0)}°`);
+      }
+    }
+    html = `<b>${fmtDM(row.d)}</b>: ${parts.join(" · ") || "no sunrise or sunset"}<br>` + html;
+  } else html += `. Hover over the sunrise/sunset chart to see any day and the sun's direction.`;
+  if (lg) lg.innerHTML = html;
+}
+
+// ============================================================
+// #5  Compare with another place
+// ============================================================
+let compare = null;   // { lat, lon, name, tz }
+const sameSpot = (a, lat, lon) => a && Math.abs(a.lat - lat) < 1e-4 && Math.abs(a.lon - lon) < 1e-4;
+function updateCompareUI() {
+  const lat = +$("lat").value, lon = +$("lon").value;
+  $("cmpchip").hidden = !compare;
+  if (compare) $("cmpname").textContent = compare.name;
+  $("pinbtn").textContent = !compare ? "Compare…" : sameSpot(compare, lat, lon) ? "Pinned ✓" : "Pin this place instead";
+  $("pinbtn").title = !compare ? "Pin this place, then choose another one to compare with"
+                               : "Use the current place as the comparison";
+}
+function pinCurrent() {
+  compare = { lat: +$("lat").value, lon: +$("lon").value, name: placeName, tz: $("tz").value };
+  setStatus(`Pinned ${placeName} for comparison. Now choose another place on the map, by search or with a preset.`);
+  update();
+}
+function clearCompare() { compare = null; update(); }
+function fmtLen(min) { const m = Math.round(Math.abs(min)); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`; }
+
+// ============================================================
+// #4  Darkness for aurora watching
+// ============================================================
+const moonTables = new Map();
+function moonTable(lat, lon, year) {
+  if (!HAS_AE) return null;
+  const key = `${lat.toFixed(3)},${lon.toFixed(3)},${year}`;
+  if (moonTables.has(key)) return moonTables.get(key);
+  const T0 = Date.UTC(year, 0, 1) - 2 * DAY, T1 = Date.UTC(year + 1, 0, 1) + 3 * DAY;
+  const n = Math.round((T1 - T0) / HOUR) + 1, ra = new Float64Array(n), dec = new Float64Array(n);
+  const obs = new Astronomy.Observer(lat, lon, 0);           // topocentric: the Moon's parallax is ~1°
+  for (let i = 0; i < n; i++) {
+    const eq = Astronomy.Equator(Astronomy.Body.Moon, Astronomy.MakeTime(new Date(T0 + i * HOUR)), obs, true, true);
+    ra[i] = eq.ra; dec[i] = eq.dec;
+  }
+  const res = { T0, n, ra, dec };
+  if (moonTables.size > 6) moonTables.clear();
+  moonTables.set(key, res);
+  return res;
+}
+function gastAt(t) {
+  const tb = activeTable;
+  if (tb && t >= tb.T0 && t < tb.T1) {
+    const f = (t - tb.T0) / DAY, i = Math.floor(f);
+    return (tb.gast[i] + (f - i) * 24.06570982441908) % 24;
+  }
+  return Astronomy.SiderealTime(Astronomy.MakeTime(new Date(t)));
+}
+function moonAlt(mt, t, lat, lon) {
+  const f = (t - mt.T0) / HOUR, i = Math.max(0, Math.min(mt.n - 2, Math.floor(f))), w = f - i;
+  let dRa = mt.ra[i + 1] - mt.ra[i]; if (dRa < -12) dRa += 24; if (dRa > 12) dRa -= 24;
+  const ra = mt.ra[i] + w * dRa, dec = (mt.dec[i] + w * (mt.dec[i + 1] - mt.dec[i])) * RAD;
+  const H = (gastAt(t) * 15 + lon - ra * 15) * RAD;
+  return Math.asin(Math.sin(lat * RAD) * Math.sin(dec) + Math.cos(lat * RAD) * Math.cos(dec) * Math.cos(H)) / RAD;
+}
+
+const darkCache = new Map();
+function darkNights(lat, lon, year, thr, tz) {
+  const key = `${lat},${lon},${year},${thr},${tz}`;
+  if (darkCache.has(key)) return darkCache.get(key);
+  const mt = moonTable(lat, lon, year), rows = [], STEP = 10;      // minutes
+  for (let d = Date.UTC(year, 0, 1); d <= Date.UTC(year, 11, 31); d += DAY) {
+    // the night after date d: from local solar noon of d to that of d + 1
+    const t0 = d + (12 - lon / 15) * HOUR;
+    let dark = 0, moonless = 0, first = null, last = null;
+    for (let k = 0; k < 24 * 60 / STEP; k++) {
+      const t = t0 + (k + 0.5) * STEP * 60000;
+      if (sunAltAzAt(t, lat, lon)[0] >= thr) continue;
+      dark += STEP / 60;
+      if (first === null) first = t; last = t;
+      if (moonAlt(mt, t, lat, lon) < -0.8) moonless += STEP / 60;
+    }
+    const mid = d + DAY - (lon / 15) * HOUR;                         // ~ local solar midnight
+    const illum = Astronomy.Illumination(Astronomy.Body.Moon, Astronomy.MakeTime(new Date(mid))).phase_fraction;
+    const phase = Astronomy.MoonPhase(Astronomy.MakeTime(new Date(mid)));
+    rows.push({ d, dark, moonless, illum, waxing: phase < 180, first, last });
+  }
+  if (darkCache.size > 8) darkCache.clear();
+  darkCache.set(key, rows);
+  return rows;
+}
+
+let chart4State = null;
+function drawDarkChart(lat, lon, year) {
+  const card = $("darkCard");
+  if (!HAS_AE) {
+    $("chart4").innerHTML = ""; $("sub4").textContent = "This chart needs Astronomy Engine for the Moon, which didn't load.";
+    return;
+  }
+  const thr = +$("darkth").value, tz = $("tz").value || "UTC";
+  const rows = darkNights(lat, lon, year, thr, tz);
+  const W = 980, H = 300, m = { l: 58, r: 10, t: 22, b: 30 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const y0d = Date.UTC(year, 0, 1), y1d = Date.UTC(year + 1, 0, 1);
+  const maxH = Math.max(12, Math.ceil(Math.max(...rows.map(r => r.dark)) / 2) * 2);
+  const X = t => m.l + (t - y0d) / (y1d - y0d) * pw, Y = v => m.t + (maxH - v) / maxH * ph;
+  let s = `<rect width="${W}" height="${H}" fill="#fff"/>`;
+  for (let v = 0; v <= maxH; v += 2) {
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eceff2"/>`;
+    s += `<text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="#5f6670">${v} h</text>`;
+  }
+  MONTHS.forEach((name, i) => {
+    const t = Date.UTC(year, i, 1), te = Date.UTC(year, i + 1, 1);
+    s += `<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${m.t + ph}" stroke="#d9dde2" stroke-dasharray="4 4"/>`;
+    s += `<text x="${(X(t) + X(te)) / 2}" y="${H - 10}" text-anchor="middle" font-size="13" fill="#5f6670">${name}</text>`;
+  });
+  let moonlitP = "", moonlessP = "", moonStrip = "";
+  rows.forEach(r => {
+    const x = X(r.d), w = X(r.d + DAY) - x + 0.3;
+    if (r.dark > 0) {
+      moonlessP += `M${x.toFixed(2)},${Y(r.moonless).toFixed(2)}h${w.toFixed(2)}V${Y(0).toFixed(2)}h${(-w).toFixed(2)}z`;
+      moonlitP += `M${x.toFixed(2)},${Y(r.dark).toFixed(2)}h${w.toFixed(2)}V${Y(r.moonless).toFixed(2)}h${(-w).toFixed(2)}z`;
+    }
+    const g = Math.round(40 + 215 * r.illum);   // moon phase: dark = new moon, light = full moon
+    moonStrip += `<rect x="${x.toFixed(2)}" y="${m.t - 16}" width="${w.toFixed(2)}" height="10" fill="rgb(${g},${g},${Math.round(g * 0.9)})"/>`;
+  });
+  s += `<path d="${moonlitP}" fill="#9fb4d8" shape-rendering="crispEdges"/>`;
+  s += `<path d="${moonlessP}" fill="#24305a" shape-rendering="crispEdges"/>`;
+  s += moonStrip + `<text x="${m.l - 8}" y="${m.t - 8}" text-anchor="end" font-size="11" fill="#5f6670">Moon</text>`;
+  s += `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="none" stroke="#d8dde3"/>`;
+  s += `<line id="cross4" x1="0" x2="0" y1="${m.t - 16}" y2="${m.t + ph}" stroke="#1f2328" stroke-width="0.8" stroke-dasharray="3 3" style="display:none"/>`;
+  $("chart4").innerHTML = s;
+  chart4State = { rows, m, pw, y0d, y1d, tz, thr, year };
+  const darkNightsN = rows.filter(r => r.dark > 0).length, total = rows.reduce((a, r) => a + r.dark, 0),
+        totalMoonless = rows.reduce((a, r) => a + r.moonless, 0);
+  $("title4").textContent = `Darkness for aurora watching, ${placeName} ${year}`;
+  $("sub4").textContent = `Hours per night with the sun below ${String(thr).replace("-", "−")}°, split by whether the Moon is up. ` +
+    `${darkNightsN} nights have some darkness · ${Math.round(total)} dark hours in all, ${Math.round(totalMoonless)} of them without the Moon. ` +
+    `Clouds and aurora activity are not included.`;
+}
+function hoverDark(ev) {
+  const st = chart4State, svg = $("chart4");
+  if (!st) return;
+  const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  if (p.x < st.m.l || p.x > st.m.l + st.pw) { leaveDark(); return; }
+  const i = Math.min(st.rows.length - 1, Math.max(0, Math.floor((p.x - st.m.l) / st.pw * st.rows.length)));
+  const r = st.rows[i];
+  const loc = t => { const d = new Date(t + tzOffsetMs(t, st.tz)); return d.toISOString().slice(11, 16); };
+  $("tip4").innerHTML = `<b>Night ${fmtDM(r.d)} → ${fmtDM(r.d + DAY)}</b><br>` +
+    (r.dark > 0
+      ? `<span class="k">Dark (sun below ${String(st.thr).replace("-", "−")}°)</span> ${fmtLen(r.dark * 60)}, ${loc(r.first)}–${loc(r.last + 600000)}<br>` +
+        `<span class="k">Dark without the Moon</span> ${fmtLen(r.moonless * 60)}`
+      : `Never dark enough: the sun stays above ${String(st.thr).replace("-", "−")}°`) +
+    `<br><span class="k">Moon</span> ${Math.round(r.illum * 100)}% lit, ${r.waxing ? "waxing" : "waning"}`;
+  const c = $("cross4"); c.style.display = ""; c.setAttribute("x1", p.x); c.setAttribute("x2", p.x);
+  const tip = $("tip4"), wrap = $("chart4wrap").getBoundingClientRect();
+  tip.hidden = false;
+  let x = ev.clientX - wrap.left + 16, y = ev.clientY - wrap.top + 16;
+  if (x + tip.offsetWidth > wrap.width) x = ev.clientX - wrap.left - tip.offsetWidth - 16;
+  if (y + tip.offsetHeight > wrap.height) y = ev.clientY - wrap.top - tip.offsetHeight - 16;
+  tip.style.left = Math.max(0, x) + "px"; tip.style.top = Math.max(0, y) + "px";
+}
+function leaveDark() { $("tip4").hidden = true; const c = $("cross4"); if (c) c.style.display = "none"; }
+$("chart4").addEventListener("mousemove", hoverDark);
+$("chart4").addEventListener("mouseleave", leaveDark);
+$("darkth").addEventListener("change", () => drawDarkChart(+$("lat").value, +$("lon").value, Math.round(+$("year").value)));
 
 // ---- Downloads ----
 function fileBase() {
@@ -1664,6 +1942,8 @@ function stateToHash() {
   const mode = hzMode();
   if (mode !== "manual") p.set("horizon", mode === "dem" ? "terrain" : "flat");
   if (mode === "dem" && eyeHeight() !== 2) p.set("eye", eyeHeight());
+  if (compare) { p.set("cmp", `${compare.lat.toFixed(4)},${compare.lon.toFixed(4)}`); p.set("cmpname", compare.name); p.set("cmptz", compare.tz); }
+  if ($("darkth").value !== "-12") p.set("dark", $("darkth").value);
   return "#" + p.toString();
 }
 
@@ -1708,6 +1988,12 @@ function applyHash(hash = location.hash) {
   document.querySelector(`input[name="hzmode"][value="${hm}"]`).checked = true;
   const eye = parseFloat(p.get("eye"));
   $("eye").value = isFinite(eye) && eye >= 0 ? eye : 2;
+  const cm = (p.get("cmp") || "").split(",").map(parseFloat);
+  compare = cm.length === 2 && cm.every(isFinite) && Math.abs(cm[0]) <= 90
+    ? { lat: cm[0], lon: cm[1], name: p.get("cmpname") || `${cm[0].toFixed(2)}, ${cm[1].toFixed(2)}`,
+        tz: validZone(p.get("cmptz") || "") ? p.get("cmptz") : $("tz").value } : null;
+  const dk = p.get("dark");
+  $("darkth").value = ["-6", "-12", "-18"].includes(dk) ? dk : "-12";
   if (marker) { marker.setLatLng([lat, lon]); map.setView([lat, lon], Math.max(map.getZoom(), 6)); }
   return true;
 }
@@ -1716,6 +2002,8 @@ window.addEventListener("hashchange", () => {
   if (location.hash !== lastHash && applyHash()) { update(); scheduleHorizon(); }
 });
 
+$("pinbtn").onclick = pinCurrent;
+$("cmpclear").onclick = clearCompare;
 $("copylink").onclick = async () => {
   const url = shareURL(), btn = $("copylink");
   let ok = false;
