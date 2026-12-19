@@ -25,13 +25,14 @@ or download `index.html` and open it in a browser.
 
 - Search for a place by name, click the map, drag the pin, or type coordinates.
   Presets: Kilpisjärvi, Saana summit, Utsjoki, Nuorgam, Helsinki, Tromsø, Longyearbyen.
-- Choose the horizon: **Flat** (standard sea-level horizon, terrain ignored), **Manual**
+- Choose the horizon: **Flat** (the default: the standard sea-level horizon used by almanacs
+  and USNO, terrain ignored), **Manual**
   (your own height and terrain angle) or **Real terrain** (traced from elevation data,
   with the flat-horizon curves kept as dashed lines for comparison). Real terrain also
   shows a horizon profile with the sun's paths at the solstices and equinox; hovering over
   the main chart draws that day's path.
-- Clicking the map looks up the ground elevation and time zone (Open-Meteo). The elevation is
-  used as the observer's height above the horizon. That's right on a coast or a summit above
+- Clicking the map looks up the time zone (Open-Meteo). In Manual mode it also uses the
+  ground elevation as the observer's height above the horizon. That's right on a coast or a summit above
   lowland; in a valley set the height to 0 and enter the surrounding mountains as a
   positive *terrain horizon* angle instead.
 - Hover over the sunrise/sunset chart or the sun's altitude chart and the map shows that
@@ -45,7 +46,7 @@ or download `index.html` and open it in a browser.
   *Copy link* gives a link that opens exactly that view, for example
   [Kilpisjärvi 2026 over the real terrain](https://akihav-utu.github.io/Sunrise_sunset/#lat=69.0472&lon=20.7972&place=Kilpisj%C3%A4rvi&year=2026&tz=Europe%2FHelsinki&horizon=terrain).
   Link settings: `lat`, `lon`, `place`, `h` (height, m), `terrain` (°), `year`, `tz`,
-  `smooth` (days), `twilight=0`, `horizon=flat|terrain`, `eye` (m, for real terrain),
+  `smooth` (days), `twilight=0`, `horizon=manual|terrain`, `eye` (m, for real terrain),
   `dark=-6|-12|-18` and `lang=fi|sv`.
 - Download the chart as SVG or PNG, or every day of the year as CSV (sunrise, sunset,
   solar noon, day length and the three twilights, in local time). Resize the chart with the size slider and the panels

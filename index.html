@@ -165,6 +165,8 @@
   .seg label:has(input:checked) { background: #e8eef8; border-color: #9fb3d6; }
   .seg input { margin: 0; }
   .err-text { color: #a12020; }
+  .linkbtn { border: 0; background: none; padding: 6px 0 0; color: #2b5c9e; font-size: 13px; cursor: pointer; text-align: left; white-space: normal; }
+  .linkbtn:hover { background: none; text-decoration: underline; }
   table.acc { font-size: 12.5px; margin-bottom: 6px; } table.acc td, table.acc th { padding: 3px 6px; }
   input:disabled { background: #f1f3f6; color: #8a919b; }
   #copylink.ok { background: #e7f4ea; border-color: #9fd3ab; }
@@ -228,10 +230,11 @@
       <div style="grid-column:1/-1">
         <label data-i18n="Horizon">Horizon</label>
         <div class="seg" role="radiogroup" aria-label="Horizon">
-          <label title="Standard sea-level horizon: height and terrain are ignored"><input type="radio" name="hzmode" value="flat"> <span data-i18n="Flat (ignore terrain)">Flat (ignore terrain)</span></label>
-          <label title="Use the height and terrain angle below"><input type="radio" name="hzmode" value="manual" checked> <span data-i18n="Manual">Manual</span></label>
+          <label title="Standard sea-level horizon: height and terrain are ignored"><input type="radio" name="hzmode" value="flat" checked> <span data-i18n="Flat (ignore terrain)">Flat (ignore terrain)</span></label>
+          <label title="Use the height and terrain angle below"><input type="radio" name="hzmode" value="manual"> <span data-i18n="Manual">Manual</span></label>
           <label title="Compute the real horizon from elevation data"><input type="radio" name="hzmode" value="dem"> <span data-i18n="Real terrain">Real terrain</span></label>
         </div>
+        <button id="terrhint" class="linkbtn" type="button" data-i18n="terr_hint">See how hills and mountains on the horizon change this →</button>
         <div id="terrbox" hidden>
           <div class="row" style="margin-top:8px">
             <label for="eye" style="margin:0;white-space:nowrap" data-i18n="Eye height above ground (m)">Eye height above ground (m)</label>
@@ -262,7 +265,7 @@
       </div>
       <div class="wide" style="grid-column:1/-1">
         <label class="small" style="display:flex;gap:6px;align-items:center;margin:0">
-          <input id="auto" type="checkbox" checked> <span data-i18n="auto_lbl">When I click the map, look up the ground elevation and time zone and use that elevation as the height</span>
+          <input id="auto" type="checkbox" checked> <span data-i18n="auto_lbl">When I click the map, look up the time zone, and in Manual mode use the ground elevation as the height</span>
         </label>
       </div>
     </div>
@@ -465,7 +468,7 @@ let LANG = "en";
 const I18N = {
   en: {
     header_sub: "Click the map or type coordinates. Observer height and the mountains on the horizon both change the dates.",
-    auto_lbl: "When I click the map, look up the ground elevation and time zone and use that elevation as the height",
+    auto_lbl: "When I click the map, look up the time zone, and in Manual mode use the ground elevation as the height",
     hz_note: "Sun paths include refraction. Hover over the sunrise/sunset chart or the sun's altitude chart to see that day's path.",
     acc_title: "Compared with the US Naval Observatory",
     acc_note: "(USNO times are rounded to the minute; the app's are computed live in your browser, flat horizon)"
@@ -489,7 +492,8 @@ const I18N = {
     "Terrain horizon (°, + = mountains)": "Maaston horisontti (°, + = vuoret)",
     "Year": "Vuosi",
     "Time zone": "Aikavyöhyke",
-    auto_lbl: "Kun napsautan karttaa, hae maanpinnan korkeus ja aikavyöhyke ja käytä korkeutta havaitsijan korkeutena",
+    auto_lbl: "Kun napsautan karttaa, hae aikavyöhyke ja Käsin-tilassa käytä maanpinnan korkeutta havaitsijan korkeutena",
+    terr_hint: "Katso, miten horisontin tunturit ja mäet muuttavat tätä →",
     "How the height and horizon are used": "Miten korkeutta ja horisonttia käytetään",
     "Results": "Tulokset",
     "Period": "Jakso", "Starts": "Alkaa", "Ends": "Päättyy", "Days": "Päiviä",
@@ -643,7 +647,8 @@ const I18N = {
     "Terrain horizon (°, + = mountains)": "Terränghorisont (°, + = berg)",
     "Year": "År",
     "Time zone": "Tidszon",
-    auto_lbl: "När jag klickar på kartan, hämta markhöjd och tidszon och använd höjden som observatörshöjd",
+    auto_lbl: "När jag klickar på kartan, hämta tidszonen och använd i läget Manuell markhöjden som observatörshöjd",
+    terr_hint: "Se hur berg och kullar vid horisonten ändrar detta →",
     "How the height and horizon are used": "Hur höjd och horisont används",
     "Results": "Resultat",
     "Period": "Period", "Starts": "Börjar", "Ends": "Slutar", "Days": "Dagar",
@@ -1070,6 +1075,7 @@ function update() {
   const terr = mode === "manual" ? (+$("horizon").value || 0) : 0;
   $("elev").disabled = $("horizon").disabled = mode !== "manual";
   $("terrbox").hidden = mode !== "dem";
+  $("terrhint").hidden = mode === "dem";
 
   const h0 = thresholdAltitude(H, terr);
   const { days, periods } = polarPeriods(lat, lon, year, h0);
@@ -1205,7 +1211,7 @@ const AZ_STEP = 0.5, N_AZ = 720;
 const tilePromises = new Map(), tileData = new Map();
 const terrain = { profile: null, dist: null, ground: NaN, eye: 2, key: "", token: 0, yearCache: new Map(), info: "" };
 
-const hzMode = () => (document.querySelector('input[name="hzmode"]:checked') || {}).value || "manual";
+const hzMode = () => (document.querySelector('input[name="hzmode"]:checked') || {}).value || "flat";
 const terrainKey = (lat, lon, eye) => `${(+lat).toFixed(4)},${(+lon).toFixed(4)},${eye}`;
 const eyeHeight = () => Math.max(0, +$("eye").value || 0);
 const terrainReady = (lat, lon) => !!terrain.profile && terrain.key === terrainKey(lat, lon, eyeHeight());
@@ -2352,6 +2358,10 @@ PRESETS.forEach(([name, lat, lon, h, terr, tz]) => {
 document.querySelectorAll('input[name="hzmode"]').forEach(r => r.addEventListener("change", () => { update(); scheduleHorizon(); }));
 $("eye").addEventListener("input", () => scheduleHorizon());
 $("terrretry").onclick = () => runHorizon(true);
+$("terrhint").onclick = () => {
+  document.querySelector('input[name="hzmode"][value="dem"]').checked = true;
+  update(); scheduleHorizon();
+};
 
 // Chart size slider (100% = fit to window height)
 function setChartScale(pct) {
@@ -2403,18 +2413,18 @@ function choosePlace(it) {
   $("q").value = it.name;
   $("horizon").value = 0;
   if (it.tz) setTimeZone(it.tz);
-  const auto = $("auto").checked;
+  const auto = $("auto").checked && hzMode() === "manual";
   if (auto && isFinite(it.elevation)) {
     $("elev").value = Math.max(0, Math.round(it.elevation));
     setStatus(tt("{name}: ground elevation {z} m a.s.l., now used as the height", { name: it.name, z: Math.round(it.elevation) }) +
       (it.tz ? tt("; time zone {tz}.", { tz: it.tz }) : ".") +
       (it.elevation > 50 ? " " + tt("In a valley, lower the height and enter the mountains as a terrain angle instead.") : ""));
-  } else if (!auto) {
+  } else {
     setStatus(it.tz ? tt("{name}: time zone {tz}.", { name: it.name, tz: it.tz }) : "");
   }
   setPoint(it.lat, it.lon, { pan: true, name: it.name });
   // Missing time zone or elevation (Nominatim results): look them up
-  if (!it.tz || (auto && !isFinite(it.elevation))) lookup({ setHeight: auto });
+  if ((!it.tz && $("auto").checked) || (auto && !isFinite(it.elevation))) lookup({ setHeight: auto });
 }
 
 $("qbtn").onclick = searchPlace;
@@ -2433,7 +2443,7 @@ document.addEventListener("click", e => { if (!e.target.closest(".search")) $("q
 function onPick(latlng) {
   const p = latlng.wrap();
   setPoint(p.lat, p.lng);
-  if ($("auto").checked) lookup({ setHeight: true });
+  if ($("auto").checked) lookup({ setHeight: hzMode() === "manual" });
 }
 
 // ============================================================
@@ -2455,7 +2465,7 @@ function stateToHash() {
   if ($("smooth").value !== "7") p.set("smooth", $("smooth").value);
   if (!$("twil").checked) p.set("twilight", "0");
   const mode = hzMode();
-  if (mode !== "manual") p.set("horizon", mode === "dem" ? "terrain" : "flat");
+  if (mode !== "flat") p.set("horizon", mode === "dem" ? "terrain" : "manual");
   if (mode === "dem" && eyeHeight() !== 2) p.set("eye", eyeHeight());
   if ($("darkth").value !== "-12") p.set("dark", $("darkth").value);
   if (LANG !== "en") p.set("lang", LANG);
@@ -2499,7 +2509,8 @@ function applyHash(hash = location.hash) {
   const sm = p.get("smooth");
   $("smooth").value = sm && [...$("smooth").options].some(o => o.value === sm) ? sm : "7";
   $("twil").checked = p.get("twilight") !== "0";
-  const hm = { terrain: "dem", flat: "flat" }[p.get("horizon")] || "manual";
+  const hm = { terrain: "dem", flat: "flat", manual: "manual" }[p.get("horizon")] ||
+             ((parseFloat(p.get("h")) || parseFloat(p.get("terrain"))) ? "manual" : "flat");
   document.querySelector(`input[name="hzmode"][value="${hm}"]`).checked = true;
   const eye = parseFloat(p.get("eye"));
   $("eye").value = isFinite(eye) && eye >= 0 ? eye : 2;
