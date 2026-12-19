@@ -221,7 +221,7 @@
   <button id="installbtn" class="installbtn" hidden data-i18n="Install app">Install app</button>
   <h1 data-i18n="Sunrise, sunset, polar night and midnight sun">Sunrise, sunset, polar night and midnight sun</h1>
   <p data-i18n="header_sub">Click the map or type coordinates. Observer height and the mountains on the horizon both change the dates.</p>
-  <p class="credit" data-i18n="Created by Aki Havulinna and Claude">Created by Aki Havulinna and Claude</p>
+  <p class="credit" data-i18n="Created by Aki Havulinna and Claude. Reviewed by ChatGPT.">Created by Aki Havulinna and Claude. Reviewed by ChatGPT.</p>
 </header>
 
 <main>
@@ -439,7 +439,7 @@
   <!-- ======================= Credits ======================= -->
   <section class="card area-credits" id="credits">
     <h2 data-i18n="Credits and licences">Credits and licences</h2>
-    <p>© 2026 Aki Havulinna. Created by Aki Havulinna and Claude (Anthropic). Code released under the <a href="https://github.com/akihav-utu/Sunrise_sunset/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a> · <a href="https://github.com/akihav-utu/Sunrise_sunset" target="_blank" rel="noopener">source on GitHub</a>.</p>
+    <p>© 2026 Aki Havulinna. Created by Aki Havulinna and Claude (Anthropic). Reviewed by ChatGPT (OpenAI). Code released under the <a href="https://github.com/akihav-utu/Sunrise_sunset/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a> · <a href="https://github.com/akihav-utu/Sunrise_sunset" target="_blank" rel="noopener">source on GitHub</a>.</p>
     <ul>
       <li><b>Map library:</b> <a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a>
         © Volodymyr Agafonkin and contributors, <a href="https://github.com/Leaflet/Leaflet/blob/main/LICENSE" target="_blank" rel="noopener">BSD 2-Clause licence</a>.</li>
@@ -501,7 +501,7 @@ const I18N = {
   fi: {
     "Sunrise, sunset, polar night and midnight sun": "Auringonnousu, -lasku, kaamos ja yötön yö",
     header_sub: "Napsauta karttaa tai kirjoita koordinaatit. Havaitsijan korkeus ja vuoret horisontissa vaikuttavat päivämääriin.",
-    "Created by Aki Havulinna and Claude": "Tekijät: Aki Havulinna ja Claude",
+    "Created by Aki Havulinna and Claude. Reviewed by ChatGPT.": "Tekijät: Aki Havulinna ja Claude. Arvioinut: ChatGPT.",
     "Search for a place, e.g. Kilpisjärvi or Tromsø": "Hae paikkaa, esim. Kilpisjärvi tai Tromssa",
     "Search": "Hae",
     "Latitude (°, north +)": "Leveysaste (°, pohjoinen +)",
@@ -672,7 +672,7 @@ const I18N = {
   sv: {
     "Sunrise, sunset, polar night and midnight sun": "Soluppgång, solnedgång, polarnatt och midnattssol",
     header_sub: "Klicka på kartan eller skriv in koordinater. Observatörens höjd och bergen vid horisonten påverkar båda datumen.",
-    "Created by Aki Havulinna and Claude": "Skapad av Aki Havulinna och Claude",
+    "Created by Aki Havulinna and Claude. Reviewed by ChatGPT.": "Skapad av Aki Havulinna och Claude. Granskad av ChatGPT.",
     "Search for a place, e.g. Kilpisjärvi or Tromsø": "Sök en plats, t.ex. Kilpisjärvi eller Tromsø",
     "Search": "Sök",
     "Latitude (°, north +)": "Latitud (°, norr +)",
@@ -2531,7 +2531,7 @@ function titledSvg() {
       `<rect width="100%" height="${head}" fill="#fff"/>` +
       `<text x="62" y="30" font-size="22" font-weight="700" fill="#1f2328">${title}</text>` +
       `<text x="62" y="54" font-size="13" fill="#5f6670">${sub}</text>` +
-      `<text x="${srcW - 12}" y="30" font-size="12" font-style="italic" text-anchor="end" fill="#5f6670">Created by Aki Havulinna and Claude</text>` +
+      `<text x="${srcW - 12}" y="30" font-size="12" font-style="italic" text-anchor="end" fill="#5f6670">Created by Aki Havulinna and Claude. Reviewed by ChatGPT.</text>` +
       `<g transform="translate(0 ${head})">`)
     .replace(/<\/svg>$/, "</g></svg>");
 }

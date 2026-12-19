@@ -135,7 +135,7 @@ The app grew out of these scripts (in [`R/`](R)):
 
 ## Credits
 
-Created by Aki Havulinna and Claude (Anthropic).
+Created by Aki Havulinna and Claude (Anthropic). Reviewed by ChatGPT (OpenAI).
 
 - [Astronomy Engine](https://github.com/cosinekitty/astronomy) © Don Cross (MIT)
 - [Leaflet](https://leafletjs.com/) © Volodymyr Agafonkin and contributors (BSD 2-Clause)
