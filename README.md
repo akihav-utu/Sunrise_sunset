@@ -144,8 +144,8 @@ Created by Aki Havulinna and Claude (Anthropic).
   elevation from the Copernicus DEM GLO-90 (© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH
   2014–2018, provided under COPERNICUS by the European Union and ESA); place names from
   [GeoNames](https://www.geonames.org/) (CC BY 4.0)
-- Nearest place to a map point: OpenStreetMap data (© OpenStreetMap contributors, ODbL) via the
-  [Overpass API](https://overpass-api.de/)
+- Nearest place to a map point: OpenStreetMap data (© OpenStreetMap contributors, ODbL) via
+  [Photon](https://photon.komoot.io/) by komoot
 - Terrain horizon: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on the AWS Registry
   of Open Data (Mapzen/Tilezen), see their [data attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
 - Fallbacks: [Nominatim](https://nominatim.org/) (© OpenStreetMap contributors, ODbL),
