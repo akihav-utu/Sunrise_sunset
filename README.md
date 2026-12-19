@@ -33,7 +33,7 @@ or download `index.html` and open it in a browser.
   day's sunrise, sunset and day length.
 - **Share a view:** the address always holds the current place and settings, so
   *Copy link* gives a link that opens exactly that view, for example
-  [Kilpisjärvi 2026](https://akihav-utu.github.io/Sunrise_sunset/#lat=69.0600&lon=20.5489&place=Kilpisj%C3%A4rvi&year=2026&tz=Europe%2FHelsinki).
+  [Kilpisjärvi 2026 over the real terrain](https://akihav-utu.github.io/Sunrise_sunset/#lat=69.0472&lon=20.7972&place=Kilpisj%C3%A4rvi&year=2026&tz=Europe%2FHelsinki&horizon=terrain).
   Link settings: `lat`, `lon`, `place`, `h` (height, m), `terrain` (°), `year`, `tz`,
   `smooth` (days), `twilight=0`, `horizon=flat|terrain` and `eye` (m, for real terrain).
 - Download the chart as SVG or PNG. Resize the chart with the size slider and the panels
@@ -41,8 +41,14 @@ or download `index.html` and open it in a browser.
 
 ## Method
 
-- Solar position: low-precision formulas of the *Astronomical Almanac*
-  (accurate to about 0.01°; times to about a minute, dates to about a day).
+- Solar position: [Astronomy Engine](https://github.com/cosinekitty/astronomy) (VSOP87,
+  tested against NOVAS and JPL Horizons to within 1 arcminute), evaluated once a day and
+  interpolated. Sunrise and sunset use the Sun's actual radius and parallax for the day.
+  Over 2026 the times agree with Astronomy Engine's own rise/set search to a median of
+  about 1 second (worst case 0.5 min on days when the sun only grazes the horizon), and with
+  the US Naval Observatory to the minute. If Astronomy Engine can't be loaded, the page
+  falls back to the low-precision *Astronomical Almanac* formulas (about 0.1 min typical,
+  a few minutes on grazing days; solstices off by up to ~15 min).
 - Sunrise and sunset: the sun's centre at altitude
   `h0 = −0.833° − 2.076°·√H/60 + terrain`, where −0.833° covers refraction and the solar
   radius, and the √H term is the dip of the horizon from H metres up.
@@ -72,6 +78,7 @@ The app grew out of these scripts (in [`R/`](R)):
 
 Created by Aki Havulinna and Claude (Anthropic).
 
+- [Astronomy Engine](https://github.com/cosinekitty/astronomy) © Don Cross (MIT)
 - [Leaflet](https://leafletjs.com/) © Volodymyr Agafonkin and contributors (BSD 2-Clause)
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL);
   [OpenTopoMap](https://opentopomap.org/) style (CC BY-SA); Esri World Topo Map tiles © Esri and its data providers

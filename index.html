@@ -19,6 +19,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%236A80B0'/%3E%3Crect y='40' width='64' height='24' fill='%233B4A6B'/%3E%3Ccircle cx='32' cy='40' r='14' fill='%23E8A317'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
 <style>
   :root {
     --night: #3B4A6B; --day: #C98A0C; --rise: #B85C00; --set: #2166AC; --noon: #666666;
@@ -142,8 +143,6 @@
   .seg input { margin: 0; }
   .err-text { color: #a12020; }
   input:disabled { background: #f1f3f6; color: #8a919b; }
-  #lishare { align-self: center; margin-bottom: 7px; color: #0a66c2; text-decoration: none; font-weight: 600; }
-  #lishare:hover { text-decoration: underline; }
   #copylink.ok { background: #e7f4ea; border-color: #9fd3ab; }
   .sizer input { width: 150px; margin: 6px 0 4px; }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 2px; font-size: 13px; color: var(--muted); }
@@ -183,11 +182,11 @@
     <div class="grid">
       <div>
         <label for="lat">Latitude (°, north +)</label>
-        <input id="lat" type="number" step="0.0001" min="-90" max="90" value="69.06">
+        <input id="lat" type="number" step="0.0001" min="-90" max="90" value="69.0472">
       </div>
       <div>
         <label for="lon">Longitude (°, east +)</label>
-        <input id="lon" type="number" step="0.0001" min="-180" max="180" value="20.54889">
+        <input id="lon" type="number" step="0.0001" min="-180" max="180" value="20.7972">
       </div>
       <div style="grid-column:1/-1">
         <label>Horizon</label>
@@ -248,7 +247,8 @@
       <p>−0.833° covers standard refraction and the sun's radius. The √H term is the dip of the sea-level horizon seen from H metres up, with refraction included. It's right when the land toward the sun lies about H metres below you, for example on a coast or on a fell top above lowland. In a valley, set H to 0 (or your height above the valley floor) and enter the mountains as a positive terrain angle.</p>
       <p>"Look up" gets the <em>ground elevation above sea level</em> and the time zone from Open-Meteo (Copernicus DEM). If that fails, it tries OpenTopoData and then Open-Elevation for the elevation. Ground elevation equals your height above the horizon only when the surroundings are near sea level, so check the number.</p>
       <p>Twilight zones: civil twilight while the sun's centre is between h0 and −6°, nautical between −6° and −12°, astronomical between −12° and −18°, night below −18°. These limits are the standard ones and don't depend on the height or terrain settings.</p>
-      <p>Polar night: the sun's altitude at solar noon stays below h0. Midnight sun: its altitude at solar midnight stays above h0. Sunrise and sunset use the same h0. Solar positions use the low-precision Astronomical Almanac formulas, so times are good to about a minute and dates to about a day.</p>
+      <p>Polar night: the sun's altitude at solar noon stays below h0. Midnight sun: its altitude at solar midnight stays above h0. Sunrise and sunset use the same h0. Solar positions come from <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a> (VSOP87 theory, tested against NOVAS and JPL Horizons to within 1 arcminute). If it can't be loaded, the page falls back to the low-precision Astronomical Almanac formulas. Real sunrise and sunset can still differ by a minute or more, because refraction near the horizon varies with the weather, especially at high latitudes.</p>
+      <p id="ephem" class="small"></p>
     </details>
   </section>
 
@@ -315,7 +315,6 @@
         </label>
         <button id="copylink" title="Copy a link to exactly this view">Copy link</button>
         <button id="sharebtn" hidden>Share…</button>
-        <a id="lishare" class="small" target="_blank" rel="noopener" title="Share the app on LinkedIn">LinkedIn</a>
         <button id="dlsvg">Download SVG</button>
         <button id="dlpng">Download PNG</button>
       </div>
@@ -374,8 +373,10 @@
         <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen terrain dataset</a>
         (includes SRTM data courtesy of the U.S. Geological Survey, EU-DEM produced using Copernicus data and information funded by the European Union, and other sources);
         <a href="https://open-elevation.com/" target="_blank" rel="noopener">Open-Elevation</a> (SRTM).</li>
-      <li><b>Astronomy:</b> low-precision solar coordinates from the <i>Astronomical Almanac</i> (U.S. Naval Observatory and
-        HM Nautical Almanac Office), computed in your browser. Times are good to about a minute and dates to about a day.</li>
+      <li><b>Astronomy:</b> <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a>
+        © 2019–2023 Don Cross, <a href="https://github.com/cosinekitty/astronomy/blob/master/LICENSE" target="_blank" rel="noopener">MIT licence</a>,
+        loaded from jsDelivr. Fallback: low-precision solar coordinates from the <i>Astronomical Almanac</i> (U.S. Naval Observatory and
+        HM Nautical Almanac Office). Everything is computed in your browser.</li>
     </ul>
     <p>The results are approximate and come without warranty. They are not for navigation or safety-critical use.</p>
   </section>
@@ -389,9 +390,9 @@
 // ============================================================
 const RAD = Math.PI / 180, DAY = 86400000, HOUR = 3600000, J2000 = Date.UTC(2000, 0, 1, 12);   // J2000.0 = 2000-01-01 12:00 UTC
 
-// Low-precision solar coordinates (Astronomical Almanac).
-// n = days since J2000.0 (2000-01-01 12:00 UTC).
-function sunCoords(n) {
+// Low-precision solar coordinates (Astronomical Almanac): the fallback when
+// Astronomy Engine can't be loaded. n = days since J2000.0 (2000-01-01 12:00 UTC).
+function sunCoordsLP(n) {
   const g = (357.529 + 0.98560028 * n) * RAD;
   const q = 280.459 + 0.98564736 * n;
   const Ldeg = q + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g);
@@ -404,6 +405,47 @@ function sunCoords(n) {
     lambda: ((Ldeg % 360) + 360) % 360                         // ecliptic longitude, deg
   };
 }
+// ---- Solar ephemeris from Astronomy Engine (VSOP87 / NOVAS-validated, ±1′) ----
+// The Sun's apparent right ascension and declination (equator of date) and the
+// Greenwich apparent sidereal time are computed once per day at 0h UTC and
+// interpolated in between, which keeps the many per-minute evaluations fast.
+const HAS_AE = typeof Astronomy !== "undefined" && typeof Astronomy.Equator === "function";
+const sunTables = new Map();
+let activeTable = null;
+function sunTable(year) {
+  if (!HAS_AE) return null;
+  if (sunTables.has(year)) return sunTables.get(year);
+  const T0 = Date.UTC(year - 1, 5, 20), T1 = Date.UTC(year + 1, 6, 10), n = Math.round((T1 - T0) / DAY) + 1;
+  const ra = new Float64Array(n), dec = new Float64Array(n), gast = new Float64Array(n), dist = new Float64Array(n);
+  const obs = new Astronomy.Observer(0, 0, 0);   // parallax (≤ 9″) is negligible here
+  for (let i = 0; i < n; i++) {
+    const time = Astronomy.MakeTime(new Date(T0 + i * DAY));
+    const eq = Astronomy.Equator(Astronomy.Body.Sun, time, obs, true, true);
+    ra[i] = eq.ra; dec[i] = eq.dec; dist[i] = eq.dist; gast[i] = Astronomy.SiderealTime(time);
+  }
+  const tb = { T0, T1: T0 + (n - 1) * DAY, ra, dec, gast, dist };
+  if (sunTables.size > 4) sunTables.clear();
+  sunTables.set(year, tb);
+  return tb;
+}
+function sunCoords(n) {
+  const t = J2000 + n * DAY, tb = activeTable;
+  if (!tb || t < tb.T0 || t >= tb.T1) return sunCoordsLP(n);
+  const f = (t - tb.T0) / DAY, i = Math.floor(f), w = f - i;
+  let dRa = tb.ra[i + 1] - tb.ra[i];
+  if (dRa < -12) dRa += 24;                        // RA wraps at 24 h
+  const ra = tb.ra[i] + w * dRa, dec = tb.dec[i] + w * (tb.dec[i + 1] - tb.dec[i]);
+  const gast = tb.gast[i] + w * 24.06570982441908; // sidereal hours advance per solar day
+  const ut = w * 24;
+  // Equation of time in the convention used here: hour angle = 15·(UT − 12 + eqt) + lon
+  const eqt = ((gast - ra - ut + 12) % 24 + 36) % 24 - 12;
+  return { dec, eqt, dist: tb.dist[i], lambda: sunCoordsLP(n).lambda };
+}
+// The standard −0.833° assumes a solar radius of 16′. With the distance known, use the
+// Sun's true radius for that day and allow for parallax (8.794″ at 1 AU).
+function limbCorrection(c) {
+  return c.dist ? (0.2667 - 0.26656 / c.dist) + 0.002443 / c.dist : 0;
+}
 const declination = n => sunCoords(n).dec;
 
 function thresholdAltitude(heightM, terrainDeg) {
@@ -413,13 +455,14 @@ function thresholdAltitude(heightM, terrainDeg) {
 // Solar noon, sunrise and sunset (UTC ms) for the date starting at dayUTC.
 // NaN when the sun does not cross h0 that day.
 function sunTimes(dayUTC, lat, lon, h0) {
-  const n0 = (dayUTC - J2000) / DAY, phi = lat * RAD, sh0 = Math.sin(h0 * RAD);
+  const n0 = (dayUTC - J2000) / DAY, phi = lat * RAD;
+  const sh0 = Math.sin((h0 + limbCorrection(sunCoords(n0 + 0.5 - lon / 360))) * RAD);
   const transit = tUTC => 12 - lon / 15 - sunCoords(n0 + tUTC / 24).eqt;
   let noon = transit(12 - lon / 15);
   noon = transit(noon);
   const event = sign => {
     let t = noon;
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 10; i++) {          // converges slowly when the sun only grazes the horizon
       const dec = sunCoords(n0 + t / 24).dec * RAD;
       const c = (sh0 - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec));
       if (c < -1 || c > 1) return NaN;
@@ -468,6 +511,15 @@ function polarPeriods(lat, lon, year, h0) {
 
 // Solstices and equinoxes: when ecliptic longitude crosses 0/90/180/270
 function seasonsUTC(year) {
+  if (HAS_AE) {
+    const s = Astronomy.Seasons(year);
+    return [["March equinox", s.mar_equinox], ["June solstice", s.jun_solstice],
+            ["September equinox", s.sep_equinox], ["December solstice", s.dec_solstice]]
+      .map(([event, t]) => ({ event, t: t.date.getTime() }));
+  }
+  return seasonsUTCLP(year);
+}
+function seasonsUTCLP(year) {
   const names = ["March equinox", "June solstice", "September equinox", "December solstice"];
   const targets = [0, 90, 180, 270], out = [];
   const diff = (n, tgt) => ((sunCoords(n).lambda - tgt + 540) % 360) - 180;
@@ -594,6 +646,7 @@ async function lookup({ setHeight = true } = {}) {
 function update() {
   const lat = +$("lat").value, lon = +$("lon").value, year = Math.round(+$("year").value);
   if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || !isFinite(year)) return;
+  activeTable = sunTable(year);
   const mode = hzMode();
   // Flat: sea-level horizon. Manual: height and terrain angle. Real terrain: the
   // traced horizon, with the flat horizon kept for comparison.
@@ -1453,13 +1506,14 @@ $("dlpng").onclick = () => {
 // ============================================================
 const PRESETS = [
   // name, lat, lon, height above horizon (m), terrain (deg), time zone
-  ["Kilpisjärvi", 69.06, 20.54889, 0, 0, "Europe/Helsinki"],
-  ["Saana summit", 69.039, 20.845, 550, 0, "Europe/Helsinki"],   // ~1029 m a.s.l., ~550 m above the lake
-  ["Utsjoki", 69.908, 27.027, 0, 0, "Europe/Helsinki"],
-  ["Nuorgam", 70.083, 27.867, 0, 0, "Europe/Helsinki"],
+  // Coordinates from Wikipedia (village or town centre; Saana: the summit)
+  ["Kilpisjärvi", 69.0472, 20.7972, 0, 0, "Europe/Helsinki"],
+  ["Saana summit", 69.0436, 20.8561, 556, 0, "Europe/Helsinki"],  // 1029 m a.s.l., 556 m above Lake Kilpisjärvi
+  ["Utsjoki", 69.9069, 27.0236, 0, 0, "Europe/Helsinki"],
+  ["Nuorgam", 70.0806, 27.8750, 0, 0, "Europe/Helsinki"],
   ["Helsinki", 60.1699, 24.9384, 0, 0, "Europe/Helsinki"],
-  ["Tromsø", 69.649, 18.955, 0, 0, "Europe/Oslo"],
-  ["Longyearbyen", 78.223, 15.647, 0, 0, "Arctic/Longyearbyen"]
+  ["Tromsø", 69.6489, 18.9551, 0, 0, "Europe/Oslo"],
+  ["Longyearbyen", 78.2233, 15.6469, 0, 0, "Arctic/Longyearbyen"]
 ];
 
 let map = null, marker = null;
@@ -1481,8 +1535,9 @@ PRESETS.forEach(([name, lat, lon, h, terr, tz]) => {
   b.textContent = name;
   b.onclick = () => {
     $("elev").value = h; $("horizon").value = terr; setTimeZone(tz);
+    if (h > 0 && hzMode() === "flat") document.querySelector('input[name="hzmode"][value="manual"]').checked = true;
     setStatus(name === "Saana summit"
-      ? "Saana: summit about 1029 m a.s.l., roughly 550 m above Lake Kilpisjärvi, so 550 m is used as the height above the horizon." : "");
+      ? "Saana: summit 1029 m a.s.l., 556 m above Lake Kilpisjärvi, so 556 m is used as the height above the horizon (Manual mode)." : "");
     setPoint(lat, lon, { pan: true, name });
   };
   $("presets").appendChild(b);
@@ -1610,7 +1665,6 @@ function syncHash() {
     const h = stateToHash();
     lastHash = h;
     if (location.hash !== h) { try { history.replaceState(null, "", h); } catch (e) {} }
-    updateShareLinks();
   }, 200);
 }
 
@@ -1618,11 +1672,6 @@ function shareURL() {
   // From a local file, hand out the public address instead
   const base = location.protocol.startsWith("http") ? location.href.split("#")[0] : PUBLIC_URL;
   return base + stateToHash();
-}
-function updateShareLinks() {
-  // LinkedIn reads the preview from the page itself, so share the app's main address
-  const base = location.protocol.startsWith("http") ? location.href.split("#")[0] : PUBLIC_URL;
-  $("lishare").href = "https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent(base);
 }
 
 function validZone(tz) {
@@ -1680,6 +1729,9 @@ if (navigator.share) {
 }
 
 fillTimeZones("Europe/Helsinki");
+$("ephem").textContent = HAS_AE
+  ? "In use now: Astronomy Engine " + (Astronomy.VERSION || "2.1.19") + "."
+  : "In use now: the low-precision fallback (Astronomy Engine didn't load).";
 const openedFromLink = applyHash();
 
 if (window.L) {
