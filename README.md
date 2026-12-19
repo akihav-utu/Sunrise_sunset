@@ -12,7 +12,6 @@ An interactive single-page app that shows, for any place on Earth and any year:
   days the sun stays behind the fells or above them all night
 - **sunrise and sunset directions on the map**, for the solstices and for any day
 - **darkness for aurora watching**: hours of dark sky per night, with and without the Moon
-- **comparison with a second place**, drawn on the same chart
 - **English, Finnish and Swedish** (EN · FI · SV, top right; English by default)
 - works **offline once loaded and can be installed as an app** on phones and computers
 - a **day length table**, a **daily CSV download** and a **Today** marker
@@ -35,10 +34,9 @@ or download `index.html` and open it in a browser.
   used as the observer's height above the horizon. That's right on a coast or a summit above
   lowland; in a valley set the height to 0 and enter the surrounding mountains as a
   positive *terrain horizon* angle instead.
-- Hover over the chart and the map shows that day's sunrise and sunset directions and
-  where the sun is at that moment.
-- **Compare…** pins the current place; choose another one and both are drawn together,
-  each in its own local time, with day lengths and their difference in the tooltip.
+- Hover over the sunrise/sunset chart or the sun's altitude chart and the map shows that
+  day's sunrise and sunset directions (and, on the main chart, where the sun is at that
+  moment); with real terrain, the horizon panel draws that day's sun path.
 - The **darkness** chart shows the hours per night with the sun below −12° (or −6°/−18°),
   split by whether the Moon is up, and the Moon's phase.
 - Hover over the chart to read the date, clock time, twilight zone, sun altitude, and that
@@ -48,8 +46,7 @@ or download `index.html` and open it in a browser.
   [Kilpisjärvi 2026 over the real terrain](https://akihav-utu.github.io/Sunrise_sunset/#lat=69.0472&lon=20.7972&place=Kilpisj%C3%A4rvi&year=2026&tz=Europe%2FHelsinki&horizon=terrain).
   Link settings: `lat`, `lon`, `place`, `h` (height, m), `terrain` (°), `year`, `tz`,
   `smooth` (days), `twilight=0`, `horizon=flat|terrain`, `eye` (m, for real terrain),
-  `cmp=lat,lon` with `cmpname` and `cmptz` for a comparison, `dark=-6|-12|-18` and
-  `lang=fi|sv`.
+  `dark=-6|-12|-18` and `lang=fi|sv`.
 - Download the chart as SVG or PNG, or every day of the year as CSV (sunrise, sunset,
   solar noon, day length and the three twilights, in local time). Resize the chart with the size slider and the panels
   with the divider between them.

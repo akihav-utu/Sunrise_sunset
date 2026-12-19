@@ -179,13 +179,15 @@
   .chip { display: inline-flex; align-items: center; gap: 6px; align-self: center; margin-bottom: 7px; padding: 3px 4px 3px 10px;
           border: 1px solid #c9b6dc; background: #f4eefa; border-radius: 14px; font-size: 13px; color: #4b2a66; }
   .chip button { border: 0; background: none; padding: 0 6px; font-size: 13px; color: #4b2a66; }
-  #tip3, #tip4 {
+  #chart { cursor: crosshair; touch-action: pan-y; }
+  #tip2, #tip3, #tip4 {
     position: absolute; pointer-events: none; z-index: 5; min-width: 190px;
     background: rgba(255,255,255,0.97); border: 1px solid var(--line); border-radius: 7px;
     box-shadow: 0 3px 12px rgba(0,0,0,0.12); padding: 7px 10px; font-size: 12.5px; line-height: 1.4;
   }
-  #tip3 b, #tip4 b { font-size: 13.5px; }
-  #tip3 .k, #tip4 .k { color: var(--muted); }
+  #tip2 b, #tip3 b, #tip4 b { font-size: 13.5px; }
+  #tip2 .k, #tip3 .k, #tip4 .k { color: var(--muted); }
+  #tip2 { min-width: 170px; font-size: 12px; }
   #tip3 .band { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: 0; border: 1px solid #b8c3d6; }
   #events { columns: 2 340px; column-gap: 28px; margin-top: 8px; }
   #events table { break-inside: avoid; margin-bottom: 10px; }
@@ -304,7 +306,10 @@
       &nbsp; <span class="swatch" style="background:var(--set)"></span><span data-i18n="at solar midnight">at solar midnight</span>
       &nbsp; <span class="swatch" style="background:#888;height:2px"></span><span data-i18n="threshold h0">threshold h0</span>
     </div>
-    <svg id="chart" viewBox="0 0 380 240" width="100%" role="img" aria-label="Solar altitude chart"></svg>
+    <div id="chart2wrap" style="position:relative">
+      <svg id="chart" viewBox="0 0 380 240" width="100%" role="img" aria-label="Solar altitude chart"></svg>
+      <div id="tip2" hidden></div>
+    </div>
   </section>
 
   <!-- ======================= Horizon profile (real terrain) ======================= -->
@@ -319,7 +324,7 @@
       <span><i style="border-color:#2166AC"></i><span data-date="11-21">21 Dec</span></span>
       <span id="hzhover" hidden><i style="border-color:#B22222"></i><span id="hzhoverdate"></span></span>
     </div>
-    <div class="small" data-i18n="hz_note">Sun paths include refraction. Hover over the sunrise/sunset chart to see that day's path.</div>
+    <div class="small" data-i18n="hz_note">Sun paths include refraction. Hover over the sunrise/sunset chart or the sun's altitude chart to see that day's path.</div>
   </section>
 
  </div>
@@ -350,8 +355,6 @@
         <label class="small" style="display:flex;gap:6px;align-items:center;margin:0 0 7px">
           <input id="twil" type="checkbox" checked> <span data-i18n="Twilight zones">Twilight zones</span>
         </label>
-        <button id="pinbtn" data-i18n="Compare…">Compare…</button>
-        <span id="cmpchip" class="chip" hidden><span data-i18n="vs">vs</span> <b id="cmpname"></b> <button id="cmpclear" title="Stop comparing" aria-label="Stop comparing">✕</button></span>
         <button id="copylink" title="Copy a link to exactly this view" data-i18n="Copy link">Copy link</button>
         <button id="sharebtn" hidden data-i18n="Share…">Share…</button>
         <button id="dlcsv" title="Every day of the year as a spreadsheet file" data-i18n="Download CSV">Download CSV</button>
@@ -373,7 +376,6 @@
       <span class="lg-tw"><span class="swatch" style="background:#6A80B0"></span><span data-i18n="Night (below −18°)">Night (below −18°)</span></span>
       <span class="lg-terr" hidden><span class="swatch" style="background:#E3DACA;border:1px solid #cfc3ad"></span><span data-i18n="Sun up but behind terrain">Sun up but behind terrain</span></span>
       <span class="lg-terr" hidden><i style="border-color:#8a8f98;border-top-style:dashed;border-top-width:2px"></i><span data-i18n="Sunrise/sunset over a flat horizon">Sunrise/sunset over a flat horizon</span></span>
-      <span class="lg-cmp" hidden><i style="border-color:#7B3FA0;border-top-style:dotted;border-top-width:3px"></i><span id="lgcmp"></span></span>
     </div>
     <div id="chart3wrap">
       <svg id="chart3" viewBox="0 0 980 640" role="img" aria-label="Sunrise and sunset chart"></svg>
@@ -464,7 +466,7 @@ const I18N = {
   en: {
     header_sub: "Click the map or type coordinates. Observer height and the mountains on the horizon both change the dates.",
     auto_lbl: "When I click the map, look up the ground elevation and time zone and use that elevation as the height",
-    hz_note: "Sun paths include refraction. Hover over the sunrise/sunset chart to see that day's path.",
+    hz_note: "Sun paths include refraction. Hover over the sunrise/sunset chart or the sun's altitude chart to see that day's path.",
     acc_title: "Compared with the US Naval Observatory",
     acc_note: "(USNO times are rounded to the minute; the app's are computed live in your browser, flat horizon)"
   },
@@ -495,13 +497,12 @@ const I18N = {
     "at solar noon": "keskipäivällä", "at solar midnight": "keskiyöllä", "threshold h0": "raja h0",
     "Horizon from terrain": "Maaston horisontti",
     "Terrain": "Maasto",
-    hz_note: "Auringon radoissa on mukana valon taittuminen. Vie hiiri auringonnousukaavion päälle nähdäksesi kyseisen päivän radan.",
+    hz_note: "Auringon radoissa on mukana valon taittuminen. Vie hiiri auringonnousukaavion tai auringon korkeuskaavion päälle nähdäksesi kyseisen päivän radan.",
     "Sunrise and sunset": "Auringonnousu ja -lasku",
     "Chart size:": "Kaavion koko:",
     "Moving average for fastest changes": "Nopeimpien muutosten liukuva keskiarvo",
     "none (1 day)": "ei (1 päivä)", "3 days": "3 päivää", "7 days": "7 päivää", "15 days": "15 päivää",
-    "Twilight zones": "Hämärävyöhykkeet",
-    "Compare…": "Vertaa…", "vs": "vs.", "Copy link": "Kopioi linkki", "Share…": "Jaa…",
+    "Twilight zones": "Hämärävyöhykkeet", "Copy link": "Kopioi linkki", "Share…": "Jaa…",
     "Download CSV": "Lataa CSV", "Download SVG": "Lataa SVG", "Download PNG": "Lataa PNG",
     "Sunrise": "Auringonnousu", "Sunset": "Auringonlasku", "Solar noon": "Keskipäivä",
     "Solstice / equinox": "Päivänseisaus / -tasaus", "DST change": "Kellonsiirto",
@@ -525,6 +526,7 @@ const I18N = {
     acc_title: "Vertailu Yhdysvaltain laivaston observatorion (USNO) tietoihin",
     acc_note: "(USNO:n ajat on pyöristetty minuuttiin; sovelluksen ajat lasketaan selaimessasi, tasainen horisontti)",
     "Install app": "Asenna sovellus",
+    "Highest, at solar noon": "Korkeimmillaan, keskipäivällä", "Lowest, at solar midnight": "Matalimmillaan, keskiyöllä",
     // dynamic
     "Polar night and midnight sun, {year}": "Kaamos ja yötön yö {year}",
     "days of polar night in {year}": "kaamospäivää vuonna {year}",
@@ -565,7 +567,6 @@ const I18N = {
     "first and last direct sun over the real terrain (grey dashed: flat horizon)": "ensimmäinen ja viimeinen suora aurinko todellisen maaston yli (harmaa katkoviiva: tasainen horisontti)",
     "threshold h0 = {h0}°": "raja h0 = {h0}°",
     "times after midnight are drawn above 24:00": "keskiyön jälkeiset ajat piirretään klo 24:n yläpuolelle",
-    "dotted purple: {name}": "violetti pisteviiva: {name}",
     "Local clock time": "Paikallinen kellonaika",
     "Today": "Tänään", "Moon": "Kuu",
     "civil": "porvarillinen", "nautical": "nauttinen", "astron.": "tähtit.",
@@ -582,14 +583,9 @@ const I18N = {
     "No sunrise or sunset": "Ei nousua eikä laskua",
     "midnight sun": "yötön yö", "polar night": "kaamos",
     "Map lines: {r} sunrise and {s} sunset directions at the solstices": "Karttaviivat: {r} nousu- ja {s} laskusuunta päivänseisauksina",
-    "Hover over the sunrise/sunset chart to see any day and the sun's direction.": "Vie hiiri auringonnousukaavion päälle nähdäksesi minkä tahansa päivän ja auringon suunnan.",
+    "Hover over a chart to see any day and the sun's direction.": "Vie hiiri kaavion päälle nähdäksesi minkä tahansa päivän ja auringon suunnan.",
     "sunrise": "nousu", "sunset": "lasku", "sun now": "aurinko nyt",
     "no sunrise or sunset": "ei nousua eikä laskua",
-    "Pinned ✓": "Kiinnitetty ✓", "Pin this place instead": "Kiinnitä tämä paikka",
-    "Pin this place, then choose another one to compare with": "Kiinnitä tämä paikka ja valitse sitten toinen vertailtavaksi",
-    "Use the current place as the comparison": "Käytä nykyistä paikkaa vertailukohtana",
-    "Pinned {place} for comparison. Now choose another place on the map, by search or with a preset.": "{place} on kiinnitetty vertailuun. Valitse nyt toinen paikka kartalta, haulla tai valmiista paikoista.",
-    "{name} (flat horizon, its local time)": "{name} (tasainen horisontti, sen paikallinen aika)",
     "Darkness for aurora watching, {place} {year}": "Pimeys revontulien katseluun: {place} {year}",
     "Hours per night with the sun below {thr}°, split by whether the Moon is up.": "Tunteja yössä, kun aurinko on alempana kuin {thr}°, jaettuna sen mukaan, onko Kuu taivaalla.",
     "{n} nights have some darkness · {h} dark hours in all, {m} of them without the Moon.": "{n} yönä on pimeää · yhteensä {h} pimeää tuntia, joista {m} ilman Kuuta.",
@@ -655,13 +651,12 @@ const I18N = {
     "at solar noon": "vid sann middag", "at solar midnight": "vid sann midnatt", "threshold h0": "gräns h0",
     "Horizon from terrain": "Horisont från terrängen",
     "Terrain": "Terräng",
-    hz_note: "Solbanorna inkluderar ljusbrytning. För muspekaren över soluppgångsdiagrammet för att se den dagens bana.",
+    hz_note: "Solbanorna inkluderar ljusbrytning. För muspekaren över soluppgångsdiagrammet eller diagrammet för solens höjd för att se den dagens bana.",
     "Sunrise and sunset": "Soluppgång och solnedgång",
     "Chart size:": "Diagramstorlek:",
     "Moving average for fastest changes": "Glidande medelvärde för snabbaste förändringar",
     "none (1 day)": "inget (1 dag)", "3 days": "3 dagar", "7 days": "7 dagar", "15 days": "15 dagar",
-    "Twilight zones": "Skymningszoner",
-    "Compare…": "Jämför…", "vs": "mot", "Copy link": "Kopiera länk", "Share…": "Dela…",
+    "Twilight zones": "Skymningszoner", "Copy link": "Kopiera länk", "Share…": "Dela…",
     "Download CSV": "Ladda ner CSV", "Download SVG": "Ladda ner SVG", "Download PNG": "Ladda ner PNG",
     "Sunrise": "Soluppgång", "Sunset": "Solnedgång", "Solar noon": "Sann middag",
     "Solstice / equinox": "Solstånd / dagjämning", "DST change": "Byte till/från sommartid",
@@ -685,6 +680,7 @@ const I18N = {
     acc_title: "Jämförelse med US Naval Observatory (USNO)",
     acc_note: "(USNO:s tider är avrundade till minuten; appens beräknas direkt i din webbläsare, plan horisont)",
     "Install app": "Installera appen",
+    "Highest, at solar noon": "Högst, vid sann middag", "Lowest, at solar midnight": "Lägst, vid sann midnatt",
     "Polar night and midnight sun, {year}": "Polarnatt och midnattssol {year}",
     "days of polar night in {year}": "dagar med polarnatt år {year}",
     "days of midnight sun in {year}": "dagar med midnattssol år {year}",
@@ -724,7 +720,6 @@ const I18N = {
     "first and last direct sun over the real terrain (grey dashed: flat horizon)": "första och sista direkta sol över verklig terräng (grå streckad: plan horisont)",
     "threshold h0 = {h0}°": "gräns h0 = {h0}°",
     "times after midnight are drawn above 24:00": "tider efter midnatt ritas ovanför 24:00",
-    "dotted purple: {name}": "lila prickad: {name}",
     "Local clock time": "Lokal klocktid",
     "Today": "I dag", "Moon": "Månen",
     "civil": "borgerlig", "nautical": "nautisk", "astron.": "astron.",
@@ -741,14 +736,9 @@ const I18N = {
     "No sunrise or sunset": "Ingen soluppgång eller solnedgång",
     "midnight sun": "midnattssol", "polar night": "polarnatt",
     "Map lines: {r} sunrise and {s} sunset directions at the solstices": "Kartlinjer: {r} soluppgångens och {s} solnedgångens riktning vid solstånden",
-    "Hover over the sunrise/sunset chart to see any day and the sun's direction.": "För muspekaren över soluppgångsdiagrammet för att se vilken dag som helst och solens riktning.",
+    "Hover over a chart to see any day and the sun's direction.": "För muspekaren över ett diagram för att se vilken dag som helst och solens riktning.",
     "sunrise": "soluppgång", "sunset": "solnedgång", "sun now": "solen nu",
     "no sunrise or sunset": "ingen soluppgång eller solnedgång",
-    "Pinned ✓": "Fäst ✓", "Pin this place instead": "Fäst den här platsen i stället",
-    "Pin this place, then choose another one to compare with": "Fäst den här platsen och välj sedan en annan att jämföra med",
-    "Use the current place as the comparison": "Använd den aktuella platsen som jämförelse",
-    "Pinned {place} for comparison. Now choose another place on the map, by search or with a preset.": "{place} är fäst för jämförelse. Välj nu en annan plats på kartan, genom sökning eller bland de färdiga platserna.",
-    "{name} (flat horizon, its local time)": "{name} (plan horisont, dess lokala tid)",
     "Darkness for aurora watching, {place} {year}": "Mörker för norrskensskådning i {place} {year}",
     "Hours per night with the sun below {thr}°, split by whether the Moon is up.": "Timmar per natt med solen under {thr}°, uppdelat efter om månen är uppe.",
     "{n} nights have some darkness · {h} dark hours in all, {m} of them without the Moon.": "{n} nätter har något mörker · {h} mörka timmar totalt, {m} av dem utan månen.",
@@ -1129,7 +1119,6 @@ function update() {
   drawHorizonCard(year);
   drawDarkChart(lat, lon, year);
   drawMapSun();
-  updateCompareUI();
 
   document.title = tt("Sunrise and sunset in {place} {year}", { place: placeName, year });
   syncHash();
@@ -1156,6 +1145,7 @@ function todayLine(X, yTop, yBot, year, tz, W, label = false) {
   }
   return s;
 }
+let chart2State = null;
 function drawAltitudeChart(days, periods, h0, year) {
   const W = 380, Hh = 240, m = { l: 34, r: 24, t: 8, b: 22 };
   const pw = W - m.l - m.r, ph = Hh - m.t - m.b;
@@ -1195,7 +1185,12 @@ function drawAltitudeChart(days, periods, h0, year) {
   s += todayLine(X, m.t, m.t + ph, year, $("tz").value, 380);
   s += bandText;
   s += `<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="none" stroke="#d8dde3"/>`;
+  s += `<g id="cross2" style="display:none" pointer-events="none">` +
+    `<line id="cross2x" y1="${m.t}" y2="${m.t + ph}" stroke="#1f2328" stroke-width="0.8" stroke-dasharray="3 3"/>` +
+    `<circle id="cross2n" r="3.2" fill="#B85C00" stroke="#fff" stroke-width="1"/>` +
+    `<circle id="cross2m" r="3.2" fill="#2166AC" stroke="#fff" stroke-width="1"/></g>`;
   $("chart").innerHTML = s;
+  chart2State = { days, periods, h0, year, m, pw, ph, X, Y, y0, y1 };
 }
 
 
@@ -1629,13 +1624,7 @@ function drawSunChart(lat, lon, year, h0, periods, ty = null) {
   const y0d = Date.UTC(year, 0, 1), y1d = Date.UTC(year + 1, 0, 1);
 
   // Vertical range (as in the R script)
-  // Comparison place: flat horizon, in its own local clock time
-  const cmpOn = compare && !sameSpot(compare, lat, lon);
-  const cmp = cmpOn ? computeSunYear(compare.lat, compare.lon, year, -0.833, compare.tz, smooth, null).sun : null;
-  document.querySelectorAll(".lg-cmp").forEach(e => e.hidden = !cmpOn);
-  if (cmpOn) $("lgcmp").textContent = tt("{name} (flat horizon, its local time)", { name: compare.name });
-  const both = cmp ? sun.concat(cmp) : sun;
-  const rises = both.flatMap(r => [r.rise, r.flatRise]).filter(isFinite), sets = both.flatMap(r => [r.set, r.flatSet]).filter(isFinite);
+  const rises = sun.flatMap(r => [r.rise, r.flatRise]).filter(isFinite), sets = sun.flatMap(r => [r.set, r.flatSet]).filter(isFinite);
   let lo = Math.min(1.5, rises.length ? Math.floor(Math.min(...rises)) - 0.5 : 1.5);
   let hi = Math.max(23.5, sets.length ? Math.ceil(Math.max(...sets)) + 0.5 : 23.5);
   if (periods.length) hi += 1.8;
@@ -1742,10 +1731,7 @@ function drawSunChart(lat, lon, year, h0, periods, ty = null) {
   };
   const curveBoth = (key, col, width, dash, rows = sun) =>
     curve(key, col, width, dash, 0, rows) + curve(key, col, width, dash, key.toLowerCase().includes("rise") ? 24 : -24, rows);
-  if (cmp) {
-    s += curveBoth("rise", "#7B3FA0", 2, "1.5 3.5", cmp);
-    s += curveBoth("set", "#7B3FA0", 2, "1.5 3.5", cmp);
-  }
+
   s += curve("noon", COL.noon, 1.4, "6 4");
   if (ty) {                           // flat-horizon curves for comparison
     s += curveBoth("flatRise", "#6b7280", 1.3, "5 4");
@@ -1832,14 +1818,13 @@ function drawSunChart(lat, lon, year, h0, periods, ty = null) {
     `<line id="crossx" y1="${m.t}" y2="${m.t + ph}" stroke="#1f2328" stroke-width="0.8" stroke-dasharray="3 3"/>` +
     `<line id="crossy" x1="${m.l}" x2="${W - m.r}" stroke="#1f2328" stroke-width="0.8" stroke-dasharray="3 3"/>` +
     `<circle id="crossdot" r="3" fill="#1f2328"/></g>`;
-  chart3State = { lat, lon, h0, lo, hi, m, pw, ph, y0d, y1d, sun, periods, tz, twilight, ty, year, cmp };
+  chart3State = { lat, lon, h0, lo, hi, m, pw, ph, y0d, y1d, sun, periods, tz, twilight, ty, year };
 
   // Titles
   $("title3").textContent = tt("Sunrise and sunset in {place} {year}", { place: placeName, year });
   $("sub3").textContent = tt("Local clock time ({tz})", { tz }) + " · " + tt("fastest daily changes: {n}-day moving average", { n: smooth }) + " · " +
     (ty ? tt("first and last direct sun over the real terrain (grey dashed: flat horizon)") : tt("threshold h0 = {h0}°", { h0: nf(h0, 2) })) +
-    " · " + tt("times after midnight are drawn above 24:00") +
-    (cmp ? " · " + tt("dotted purple: {name}", { name: compare.name }) : "");
+    " · " + tt("times after midnight are drawn above 24:00") ;
 
   // Event tables (like the R script's printed output)
   const tbl = (title, rows) => `<table><thead><tr><th colspan="3">${title}</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -1876,6 +1861,58 @@ function drawSunChart(lat, lon, year, h0, periods, ty = null) {
   lastSvg3 = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">` +
     `<text x="${m.l}" y="0" font-size="1" fill="none"> </text>` + s + `</svg>`;
 }
+
+// ---- Altitude chart hover: the day's highest and lowest sun; also drives the
+// horizon panel and the map, which may not be in view with the main chart ----
+function hoverAlt(ev) {
+  const st = chart2State, svg = $("chart");
+  if (!st) return;
+  const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  if (p.x < st.m.l || p.x > st.m.l + st.pw) { leaveAlt(); return; }
+  const i = Math.min(st.days.length - 1, Math.max(0, Math.floor((p.x - st.m.l) / st.pw * st.days.length)));
+  const d = st.days[i];
+  const x = st.X(d.t + DAY / 2);
+  $("cross2").style.display = "";
+  $("cross2x").setAttribute("x1", x); $("cross2x").setAttribute("x2", x);
+  $("cross2n").setAttribute("cx", x); $("cross2n").setAttribute("cy", st.Y(d.noon));
+  $("cross2m").setAttribute("cx", x); $("cross2m").setAttribute("cy", st.Y(d.midnight));
+  // that day's sunrise/sunset from the main chart's data (terrain-aware)
+  const row = chart3State && chart3State.sun.find(r => r.d === d.t);
+  const polar = (chart3State ? chart3State.periods : st.periods).find(q => d.t >= q.start && d.t <= q.end);
+  const deg = v => `${v >= 0 ? "+" : "−"}${nf(Math.abs(v), 1)}°`;
+  let info;
+  if (row && isFinite(row.rise) && isFinite(row.set)) {
+    const len = Math.round((row.set - row.rise) * 60);
+    info = `<span class="k">${tt(chart3State.ty ? "First sun" : "Sunrise")}</span> ${fmtHM(row.rise)} &nbsp; ` +
+           `<span class="k">${tt(chart3State.ty ? "Last sun" : "Sunset")}</span> ${fmtHM(row.set)}<br>` +
+           (chart3State.ty ? "" : `<span class="k">${tt("Day length")}</span> ${fmtLen(len)}`);
+  } else {
+    info = tt(polar ? ({ "Midnight sun": "Midnight sun: the sun doesn't set", "Polar night": "Polar night: the sun doesn't rise",
+                         "No direct sun": "No direct sun: it stays behind the terrain",
+                         "Sun all night": "The sun stays above the terrain all night" })[polar.type] : "No sunrise or sunset");
+  }
+  $("tip2").innerHTML = `<b>${WEEKDAY_NAMES[LANG][new Date(d.t).getUTCDay()]} ${fmtDate(d.t)}</b><br>` +
+    `<span class="k">${tt("Highest, at solar noon")}</span> ${deg(d.noon)}<br>` +
+    `<span class="k">${tt("Lowest, at solar midnight")}</span> ${deg(d.midnight)}<br>` + info;
+  const tip = $("tip2"), wrap = $("chart2wrap").getBoundingClientRect();
+  tip.hidden = false;
+  let tx = ev.clientX - wrap.left + 14, ty_ = ev.clientY - wrap.top + 14;
+  if (tx + tip.offsetWidth > wrap.width) tx = ev.clientX - wrap.left - tip.offsetWidth - 14;
+  if (ty_ + tip.offsetHeight > wrap.height) ty_ = ev.clientY - wrap.top - tip.offsetHeight - 14;
+  tip.style.left = Math.max(0, tx) + "px"; tip.style.top = Math.max(0, ty_) + "px";
+  // link to the horizon panel and the map
+  if (chart3State && chart3State.ty) drawHorizonCard(st.year, d.t);
+  if (row) drawMapSun(row, null);
+}
+function leaveAlt() {
+  $("tip2").hidden = true;
+  const c = $("cross2"); if (c) c.style.display = "none";
+  if (chart3State && chart3State.ty && !$("hzhover").hidden) drawHorizonCard(chart3State.year);
+  drawMapSun();
+}
+["pointermove", "pointerdown"].forEach(e => $("chart").addEventListener(e, hoverAlt));
+$("chart").addEventListener("pointerleave", e => { if (e.pointerType !== "touch") leaveAlt(); });
 
 // ---- Hover: date, clock time and the sun at that moment ----
 const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -1938,19 +1975,7 @@ function hoverChart(ev) {
     `<br><span class="band" style="background:${BANDS[band][1]}"></span>${tt(BANDS[band][0])} · ${tt("sun")} ${alt >= 0 ? "+" : "−"}${nf(Math.abs(alt), 1)}°` +
     hzLine +
     `<br>${dayInfo}` +
-    `<br><span class="k">${tt("Solar noon")}</span> ${fmtHM(r.noon)}` +
-    (st.cmp ? (() => {
-      const c = st.cmp[i];
-      if (!c) return "";
-      const lenMain = isFinite(r.rise) && isFinite(r.set) ? (r.set - r.rise) * 60 : null;
-      const lenCmp = isFinite(c.rise) && isFinite(c.set) ? (c.set - c.rise) * 60 : null;
-      const diff = lenMain !== null && lenCmp !== null
-        ? ` <span class="k">(${placeName} ${lenMain >= lenCmp ? "+" : "−"}${fmtLen(lenMain - lenCmp)})</span>` : "";
-      return `<br><span style="color:#7B3FA0"><b style="font-size:12.5px">${esc(compare.name)}</b></span> ` +
-        (lenCmp !== null ? `${fmtHM(c.rise)} – ${fmtHM(c.set)}, ${fmtLen(lenCmp)}${diff}`
-          : (() => { const dec = declination((r.d - J2000) / DAY + 0.5 - compare.lon / 360);
-                     return tt(Math.abs(compare.lat + dec) - 90 > -0.833 ? "midnight sun" : "polar night"); })());
-    })() : "");
+    `<br><span class="k">${tt("Solar noon")}</span> ${fmtHM(r.noon)}`;
 
   if (st.ty) drawHorizonCard(st.year, r.d);
   drawMapSun(r, r.d + (yH - r.off / HOUR) * HOUR);
@@ -2029,29 +2054,10 @@ function drawMapSun(row = null, tCursor = null) {
       }
     }
     html = `<b>${fmtDM(row.d)}</b>: ${parts.join(" · ") || tt("no sunrise or sunset")}<br>` + html;
-  } else html += ". " + tt("Hover over the sunrise/sunset chart to see any day and the sun's direction.");
+  } else html += ". " + tt("Hover over a chart to see any day and the sun's direction.");
   if (lg) lg.innerHTML = html;
 }
 
-// ============================================================
-// #5  Compare with another place
-// ============================================================
-let compare = null;   // { lat, lon, name, tz }
-const sameSpot = (a, lat, lon) => a && Math.abs(a.lat - lat) < 1e-4 && Math.abs(a.lon - lon) < 1e-4;
-function updateCompareUI() {
-  const lat = +$("lat").value, lon = +$("lon").value;
-  $("cmpchip").hidden = !compare;
-  if (compare) $("cmpname").textContent = compare.name;
-  $("pinbtn").textContent = tt(!compare ? "Compare…" : sameSpot(compare, lat, lon) ? "Pinned ✓" : "Pin this place instead");
-  $("pinbtn").title = tt(!compare ? "Pin this place, then choose another one to compare with"
-                                  : "Use the current place as the comparison");
-}
-function pinCurrent() {
-  compare = { lat: +$("lat").value, lon: +$("lon").value, name: placeName, tz: $("tz").value };
-  setStatus(tt("Pinned {place} for comparison. Now choose another place on the map, by search or with a preset.", { place: placeName }));
-  update();
-}
-function clearCompare() { compare = null; update(); }
 function fmtLen(min) { const m = Math.round(Math.abs(min)); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`; }
 
 // ============================================================
@@ -2213,6 +2219,7 @@ document.addEventListener("pointerdown", e => {
   if (e.pointerType !== "touch") return;
   if (!e.target.closest("#chart3wrap")) leaveChart();
   if (!e.target.closest("#chart4wrap")) leaveDark();
+  if (!e.target.closest("#chart2wrap")) leaveAlt();
 });
 $("darkth").addEventListener("change", () => drawDarkChart(+$("lat").value, +$("lon").value, Math.round(+$("year").value)));
 
@@ -2450,7 +2457,6 @@ function stateToHash() {
   const mode = hzMode();
   if (mode !== "manual") p.set("horizon", mode === "dem" ? "terrain" : "flat");
   if (mode === "dem" && eyeHeight() !== 2) p.set("eye", eyeHeight());
-  if (compare) { p.set("cmp", `${compare.lat.toFixed(4)},${compare.lon.toFixed(4)}`); p.set("cmpname", compare.name); p.set("cmptz", compare.tz); }
   if ($("darkth").value !== "-12") p.set("dark", $("darkth").value);
   if (LANG !== "en") p.set("lang", LANG);
   return "#" + p.toString();
@@ -2497,10 +2503,6 @@ function applyHash(hash = location.hash) {
   document.querySelector(`input[name="hzmode"][value="${hm}"]`).checked = true;
   const eye = parseFloat(p.get("eye"));
   $("eye").value = isFinite(eye) && eye >= 0 ? eye : 2;
-  const cm = (p.get("cmp") || "").split(",").map(parseFloat);
-  compare = cm.length === 2 && cm.every(isFinite) && Math.abs(cm[0]) <= 90
-    ? { lat: cm[0], lon: cm[1], name: p.get("cmpname") || `${cm[0].toFixed(2)}, ${cm[1].toFixed(2)}`,
-        tz: validZone(p.get("cmptz") || "") ? p.get("cmptz") : $("tz").value } : null;
   if (["en", "fi", "sv"].includes(p.get("lang"))) LANG = p.get("lang");
   const dk = p.get("dark");
   $("darkth").value = ["-6", "-12", "-18"].includes(dk) ? dk : "-12";
@@ -2512,8 +2514,6 @@ window.addEventListener("hashchange", () => {
   if (location.hash !== lastHash && applyHash()) { update(); scheduleHorizon(); }
 });
 
-$("pinbtn").onclick = pinCurrent;
-$("cmpclear").onclick = clearCompare;
 $("copylink").onclick = async () => {
   const url = shareURL(), btn = $("copylink");
   let ok = false;
