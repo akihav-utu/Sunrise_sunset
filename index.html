@@ -464,7 +464,9 @@
       <li><b>Place names:</b> <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a>
         (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), via Open-Meteo.
         The nearest place to a point clicked on the map: OpenStreetMap data, © OpenStreetMap contributors (ODbL),
-        found with <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Photon</a> by komoot.</li>
+        found with <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Photon</a> by komoot,
+        the <a href="https://overpass-api.de/" target="_blank" rel="noopener">Overpass API</a> and
+        <a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a>.</li>
       <li><b>Fallback services, used only if Open-Meteo fails:</b>
         <a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a> place search, data © OpenStreetMap contributors (ODbL);
         <a href="https://www.opentopodata.org/" target="_blank" rel="noopener">OpenTopoData</a> with the
@@ -650,6 +652,7 @@ const I18N = {
     "days with only a sunrise or only a sunset": "päivää, joilla on vain auringonnousu tai vain -lasku",
     "Full chart ↔": "Koko kaavio ↔",
     "Fit to screen": "Sovita näyttöön",
+    "in {name}": "alueella {name}",
     "near {name}": "lähellä paikkaa {name}",
     "{km} km {dir} of {name}": "{km} km {dir} paikasta {name}",
     "Check the highlighted values. Allowed:": "Tarkista korostetut arvot. Sallitut:",
@@ -819,6 +822,7 @@ const I18N = {
     "days with only a sunrise or only a sunset": "dagar med bara soluppgång eller bara solnedgång",
     "Full chart ↔": "Hela diagrammet ↔",
     "Fit to screen": "Anpassa till skärmen",
+    "in {name}": "i {name}",
     "near {name}": "nära {name}",
     "{km} km {dir} of {name}": "{km} km {dir} om {name}",
     "Check the highlighted values. Allowed:": "Kontrollera de markerade värdena. Tillåtet:",
@@ -1090,6 +1094,7 @@ const DIR_WORDS = {
 function nearText() {
   if (!placeNear) return "";
   const t = placeNear.tags, name = t["name:" + LANG] || t.name;
+  if (placeNear.area) return tt("in {name}", { name });
   if (placeNear.km < 1.5) return tt("near {name}", { name });
   const km = placeNear.km < 10 ? nf(placeNear.km, 1).replace(/[.,]0$/, "") : String(Math.round(placeNear.km));
   return tt("{km} km {dir} of {name}", { km, name, dir: DIR_WORDS[LANG][Math.round(((placeNear.az % 360) + 360) % 360 / 45) % 8] });
@@ -1098,35 +1103,42 @@ function nearText() {
 const displayName = () => placeNear && isCoordName(placeName) ? `${placeName} (${nearText()})` : placeName;
 
 let nearSeq = 0;
-// Photon (komoot's OpenStreetMap search) answers in about a second; the public
-// Overpass servers were often overloaded and took 30 s or more.
+// Three free OpenStreetMap services are asked at once, since any of them can be slow
+// or down: Photon (komoot) and Overpass give the nearest village or town; Nominatim
+// is the fallback, and in remote areas it often knows only the municipality ("in Tana").
+const PLACE_KINDS = ["city", "town", "village", "hamlet"];
+async function fetchJSONTimeout(url, ms, opt = {}) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
+  try { const r = await fetch(url, { ...opt, signal: ctl.signal }); return r.ok ? await r.json() : null; }
+  catch (e) { return null; } finally { clearTimeout(timer); }
+}
 async function lookupNearest(lat, lon) {
   const req = ++nearSeq;
   placeNear = null;
-  const ask = async (kind, radiusKm, limit) => {
-    try {
-      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 8000);
-      const r = await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&osm_tag=place:${kind}&radius=${radiusKm}&limit=${limit}`, { signal: ctl.signal });
-      clearTimeout(timer);
-      return r.ok ? ((await r.json()).features || []) : [];
-    } catch (e) { return []; }
-  };
-  // the nearest; a hamlet only wins if it is much closer than a village or town.
-  // Shown as soon as the first answer arrives, and replaced if a closer place turns up.
+  // a hamlet only wins if it is much closer than a village or town
   const score = e => haversineKm(lat, lon, e.lat, e.lon) * (e.kind === "hamlet" ? 2 : 1);
-  let best = null;
-  const consider = feats => {
+  let best = null, area = null;
+  const show = () => {
     if (req !== nearSeq) return;
-    feats.filter(f => f.properties && f.properties.name && f.properties.osm_key === "place" && f.geometry)
-      .map(f => ({ name: f.properties.name, kind: f.properties.osm_value, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }))
-      .forEach(e => {
-        if (best && score(e) >= score(best)) return;
-        best = e;
-        placeNear = { tags: { name: e.name }, km: haversineKm(e.lat, e.lon, lat, lon), az: bearingDeg(e.lat, e.lon, lat, lon) };
-      });
+    const next = best ? { tags: { name: best.name }, km: haversineKm(best.lat, best.lon, lat, lon), az: bearingDeg(best.lat, best.lon, lat, lon) }
+                      : area ? { tags: { name: area }, area: true } : null;
+    if (next && JSON.stringify(next) !== JSON.stringify(placeNear)) { placeNear = next; update(); }
   };
-  await Promise.all([["village", 60, 3], ["town", 150, 2], ["hamlet", 30, 3], ["city", 250, 2]].map(([k, r, n]) =>
-    ask(k, r, n).then(f => { const before = best; consider(f); if (best !== before && req === nearSeq) update(); })));
+  const add = list => { list.forEach(e => { if (e.name && PLACE_KINDS.includes(e.kind) && (!best || score(e) < score(best))) best = e; }); show(); };
+  const photon = (kind, r, n) => fetchJSONTimeout(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&osm_tag=place:${kind}&radius=${r}&limit=${n}`, 6000)
+    .then(j => add(((j && j.features) || []).filter(f => f.properties && f.geometry && f.properties.osm_key === "place")
+      .map(f => ({ name: f.properties.name, kind: f.properties.osm_value, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }))));
+  const overpass = () => fetchJSONTimeout("https://overpass-api.de/api/interpreter", 20000, {
+      method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "data=" + encodeURIComponent(`[out:json][timeout:18];node(around:30000,${lat},${lon})[place~"^(city|town|village|hamlet)$"][name];out body;`) })
+    .then(j => add(((j && j.elements) || []).map(e => ({ name: e.tags["name:" + LANG] || e.tags.name, kind: e.tags.place, lat: e.lat, lon: e.lon }))));
+  const nominatim = () => fetchJSONTimeout(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=10&accept-language=${LANG}`, 8000)
+    .then(j => {
+      if (!j || !j.name) return;
+      if (PLACE_KINDS.includes(j.addresstype)) add([{ name: j.name, kind: j.addresstype, lat: +j.lat, lon: +j.lon }]);
+      else { area = j.name; show(); }                // a municipality: "in Tana"
+    });
+  await Promise.all([photon("village", 60, 3), photon("town", 150, 2), photon("hamlet", 30, 3), photon("city", 250, 2), overpass(), nominatim()]);
 }
 function haversineKm(la1, lo1, la2, lo2) {
   const a = Math.sin((la2 - la1) * RAD / 2) ** 2 + Math.cos(la1 * RAD) * Math.cos(la2 * RAD) * Math.sin((lo2 - lo1) * RAD / 2) ** 2;
