@@ -139,6 +139,8 @@ The app grew out of these scripts (in [`R/`](R)):
 
 Created by Aki Havulinna and Claude (Anthropic). Reviewed by ChatGPT (OpenAI).
 
+Version 1.0, first release, 19 December 2026. See [CHANGELOG.md](CHANGELOG.md).
+
 - [Astronomy Engine](https://github.com/cosinekitty/astronomy) © Don Cross (MIT)
 - [Leaflet](https://leafletjs.com/) © Volodymyr Agafonkin and contributors (BSD 2-Clause)
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL);

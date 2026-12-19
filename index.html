@@ -439,6 +439,9 @@
   <!-- ======================= Credits ======================= -->
   <section class="card area-credits" id="credits">
     <h2 data-i18n="Credits and licences">Credits and licences</h2>
+    <p class="small"><b>Version 1.0</b>, first release, 19 December 2026 ·
+      <a href="https://github.com/akihav-utu/Sunrise_sunset/blob/main/CHANGELOG.md" target="_blank" rel="noopener">changes</a> ·
+      <a href="tests.html">regression tests</a></p>
     <p>© 2026 Aki Havulinna. Created by Aki Havulinna and Claude (Anthropic). Reviewed by ChatGPT (OpenAI). Code released under the <a href="https://github.com/akihav-utu/Sunrise_sunset/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a> · <a href="https://github.com/akihav-utu/Sunrise_sunset" target="_blank" rel="noopener">source on GitHub</a>.</p>
     <ul>
       <li><b>Map library:</b> <a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a>
@@ -631,6 +634,7 @@ const I18N = {
     "Looking up elevation and time zone…": "Haetaan korkeutta ja aikavyöhykettä…",
     "Ground elevation {z} m a.s.l. ({src})": "Maanpinnan korkeus {z} m mpy ({src})",
     ", now used as the height.": ", käytetään nyt korkeutena.",
+    ", saved as the height for Manual mode.": ", tallennettu korkeudeksi Käsin-tilaa varten.",
     "Time zone {tz}.": "Aikavyöhyke {tz}.",
     "In a valley, lower the height and enter the mountains as a terrain angle instead.": "Laaksossa pienennä korkeutta ja anna vuoret maaston kulmana.",
     "Lookup failed ({e}). Type the height in and choose the time zone from the menu.": "Haku epäonnistui ({e}). Kirjoita korkeus ja valitse aikavyöhyke valikosta.",
@@ -802,6 +806,7 @@ const I18N = {
     "Looking up elevation and time zone…": "Hämtar höjd och tidszon…",
     "Ground elevation {z} m a.s.l. ({src})": "Markhöjd {z} m ö.h. ({src})",
     ", now used as the height.": ", används nu som höjd.",
+    ", saved as the height for Manual mode.": ", sparad som höjd för läget Manuell.",
     "Time zone {tz}.": "Tidszon {tz}.",
     "In a valley, lower the height and enter the mountains as a terrain angle instead.": "I en dal: sänk höjden och ange bergen som terrängvinkel i stället.",
     "Lookup failed ({e}). Type the height in and choose the time zone from the menu.": "Hämtningen misslyckades ({e}). Skriv in höjden och välj tidszon i menyn.",
@@ -1251,11 +1256,13 @@ async function lookup({ setHeight = true } = {}) {
   if (tz) setTimeZone(tz);
   if (elev !== null || tz) {
     setStatus(() => [
-      z !== null ? tt("Ground elevation {z} m a.s.l. ({src})", { z, src: source }) + (setHeight ? tt(", now used as the height.") : ".") : "",
+      // the message follows the horizon mode: only Manual uses the height
+      z !== null ? tt("Ground elevation {z} m a.s.l. ({src})", { z, src: source }) +
+        (!setHeight ? "." : hzMode() === "manual" ? tt(", now used as the height.") : tt(", saved as the height for Manual mode.")) : "",
       tz ? (tzNautical ? tt("No time zone found here (open sea?); using nautical time {tz}.",
                             { tz: `UTC${tz === "Etc/UTC" ? "" : (tz.includes("-") ? "+" : "−") + tz.replace(/\D/g, "")} (${tz})` })
                        : tt("Time zone {tz}.", { tz })) : "",
-      z !== null && z > 50 && setHeight ? tt("In a valley, lower the height and enter the mountains as a terrain angle instead.") : ""
+      z !== null && z > 50 && setHeight && hzMode() === "manual" ? tt("In a valley, lower the height and enter the mountains as a terrain angle instead.") : ""
     ].filter(Boolean).join(" "));
   } else {
     const e = errors.join("; ");
