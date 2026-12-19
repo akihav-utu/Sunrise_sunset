@@ -7,6 +7,7 @@ An interactive single-page app that shows, for any place on Earth and any year:
   and clock changes marked on the chart
 - **civil, nautical and astronomical twilight** as shaded zones
 - **polar night and midnight sun** periods, with their start and end dates
+- any point on the map: its title names the **nearest place**, e.g. "69.97°N 26.84°E (10 km NW of Utsjoki)"
 - the effect of the **observer's height** (horizon dip) and of **mountains on the horizon**
 - the **real horizon traced from elevation data**: first and last direct sun, and the
   days the sun stays behind the fells or above them all night
@@ -87,7 +88,7 @@ or download `index.html` and open it in a browser.
   independent of the height setting).
 
 Everything is computed in the browser; the only network requests are for map tiles,
-place search, elevation and time zone.
+place search, the nearest place name, elevation and time zone.
 
 ## Accuracy
 
@@ -143,6 +144,8 @@ Created by Aki Havulinna and Claude (Anthropic).
   elevation from the Copernicus DEM GLO-90 (© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH
   2014–2018, provided under COPERNICUS by the European Union and ESA); place names from
   [GeoNames](https://www.geonames.org/) (CC BY 4.0)
+- Nearest place to a map point: OpenStreetMap data (© OpenStreetMap contributors, ODbL) via the
+  [Overpass API](https://overpass-api.de/)
 - Terrain horizon: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on the AWS Registry
   of Open Data (Mapzen/Tilezen), see their [data attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
 - Fallbacks: [Nominatim](https://nominatim.org/) (© OpenStreetMap contributors, ODbL),

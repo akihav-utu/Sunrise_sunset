@@ -296,7 +296,8 @@
       (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>),
       elevation from the Copernicus DEM GLO-90 · terrain horizon from
       <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> · place names from
-      <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a>.
+      <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> and OpenStreetMap
+      (<a href="https://overpass-api.de/" target="_blank" rel="noopener">Overpass API</a>).
       <a href="#credits">All credits</a></p>
 
     <details>
@@ -461,7 +462,9 @@
         see the <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">data attribution</a>.
         EU-DEM produced using Copernicus data and information funded by the European Union. ArcticDEM: DEM(s) created by the Polar Geospatial Center from DigitalGlobe, Inc. imagery.</li>
       <li><b>Place names:</b> <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a>
-        (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), via Open-Meteo.</li>
+        (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), via Open-Meteo.
+        The nearest place to a point clicked on the map: OpenStreetMap data, © OpenStreetMap contributors (ODbL),
+        found with the <a href="https://overpass-api.de/" target="_blank" rel="noopener">Overpass API</a>.</li>
       <li><b>Fallback services, used only if Open-Meteo fails:</b>
         <a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a> place search, data © OpenStreetMap contributors (ODbL);
         <a href="https://www.opentopodata.org/" target="_blank" rel="noopener">OpenTopoData</a> with the
@@ -647,6 +650,8 @@ const I18N = {
     "days with only a sunrise or only a sunset": "päivää, joilla on vain auringonnousu tai vain -lasku",
     "Full chart ↔": "Koko kaavio ↔",
     "Fit to screen": "Sovita näyttöön",
+    "near {name}": "lähellä paikkaa {name}",
+    "{km} km {dir} of {name}": "{km} km {dir} paikasta {name}",
     "Check the highlighted values. Allowed:": "Tarkista korostetut arvot. Sallitut:",
     "(whole years)": "(kokonaisina vuosina)",
     "The results below are from the last valid values.": "Alla olevat tulokset ovat viimeisistä kelvollisista arvoista.",
@@ -814,6 +819,8 @@ const I18N = {
     "days with only a sunrise or only a sunset": "dagar med bara soluppgång eller bara solnedgång",
     "Full chart ↔": "Hela diagrammet ↔",
     "Fit to screen": "Anpassa till skärmen",
+    "near {name}": "nära {name}",
+    "{km} km {dir} of {name}": "{km} km {dir} om {name}",
     "Check the highlighted values. Allowed:": "Kontrollera de markerade värdena. Tillåtet:",
     "(whole years)": "(hela år)",
     "The results below are from the last valid values.": "Resultaten nedan gäller de senaste giltiga värdena.",
@@ -831,8 +838,8 @@ const I18N = {
 };
 I18N.en.saana_msg = "Saana: summit 1029 m a.s.l., 556 m above Lake Kilpisjärvi, so 556 m is used as the height above the horizon (Manual mode).";
 
-Object.assign(I18N.fi, {"days_word": "päivää", "det1": "Aurinko on noussut, kun sen yläreuna saavuttaa näennäisen horisontin. Auringon keskipisteen rajakorkeus on", "det2": "<code>h0 = −0,833° − 2,076°·√H / 60 + maasto</code>", "det3": "−0,833° sisältää tavanomaisen valon taittumisen ja auringon säteen. √H-termi on merenpinnan horisontin painuma H metrin korkeudelta katsottuna, taittuminen mukaan lukien. Se pätee, kun maa auringon suunnassa on noin H metriä alempana, esimerkiksi rannikolla tai tunturin laella alangon yllä. Laaksossa aseta H nollaksi (tai korkeudeksesi laakson pohjasta) ja anna vuoret positiivisena maaston kulmana.", "det4": "”Hae” hakee <em>maanpinnan korkeuden merenpinnasta</em> ja aikavyöhykkeen Open-Meteosta (Copernicus DEM). Jos se ei onnistu, korkeutta haetaan OpenTopoDatasta ja sitten Open-Elevationista. Maanpinnan korkeus on sama kuin korkeutesi horisontin yläpuolella vain, jos ympäristö on lähellä merenpinnan tasoa, joten tarkista luku.", "det5": "Hämärävyöhykkeet: porvarillinen hämärä, kun auringon keskipiste on h0:n ja −6°:n välillä, nauttinen −6°:n ja −12°:n välillä, tähtitieteellinen −12°:n ja −18°:n välillä, yö alle −18°. Rajat ovat vakiintuneet eivätkä riipu korkeus- tai maastoasetuksista.", "det6": "Kaamos ja yötön yö ovat päiviä, joilla ei ole auringonnousua eikä -laskua. Ne lasketaan samalla tavalla kuin kellonajat, joten jaksotaulukko ja kaavio ovat aina yhtä mieltä. Tällaisen jakson ensimmäisenä tai viimeisenä päivänä voi olla nousu ilman laskua tai päinvastoin; nämä päivät näytetään erikseen. <a href=\"tests.html\">Regressiotestit</a> vertaavat tuloksia Yhdysvaltain laivaston observatorioon (USNO) ja Astronomy Engineen. Auringon paikat lasketaan <a href=\"https://github.com/cosinekitty/astronomy\" target=\"_blank\" rel=\"noopener\">Astronomy Engine</a> -kirjastolla (VSOP87-teoria, testattu NOVAS- ja JPL Horizons -tietoja vasten 1 kaariminuutin tarkkuudella). Jos sitä ei saada ladattua, sivu käyttää karkeampia Astronomical Almanac -kaavoja. Todellinen nousu ja lasku voivat silti poiketa minuutin tai enemmän, koska valon taittuminen horisontin lähellä vaihtelee sään mukaan, varsinkin korkeilla leveysasteilla.", "attrib": "Korkeus, aikavyöhykkeet ja paikkahaku: <a href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener\">Open-Meteo.com</a> (<a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>), korkeus Copernicus DEM GLO-90 -mallista · maaston horisontti <a href=\"https://registry.opendata.aws/terrain-tiles/\" target=\"_blank\" rel=\"noopener\">Terrain Tiles</a> -aineistosta · paikannimet <a href=\"https://www.geonames.org/\" target=\"_blank\" rel=\"noopener\">GeoNames</a>-palvelusta. <a href=\"#credits\">Kaikki lähteet</a>", "disclaimer": "Tulokset ovat likimääräisiä, eikä niille anneta takuuta. Ne eivät sovellu navigointiin eivätkä turvallisuuskriittiseen käyttöön."});
-Object.assign(I18N.sv, {"days_word": "dagar", "det1": "Solen räknas som uppe när dess övre kant når den skenbara horisonten. Gränshöjden för solens mittpunkt är", "det2": "<code>h0 = −0,833° − 2,076°·√H / 60 + terräng</code>", "det3": "−0,833° täcker normal ljusbrytning och solens radie. √H-termen är hur mycket havshorisonten sänks sett från H meters höjd, ljusbrytning inräknad. Den stämmer när marken mot solen ligger ungefär H meter under dig, till exempel vid kusten eller på en fjälltopp ovanför lågland. I en dal: sätt H till 0 (eller din höjd över dalbotten) och ange bergen som en positiv terrängvinkel.", "det4": "”Hämta” hämtar <em>markens höjd över havet</em> och tidszonen från Open-Meteo (Copernicus DEM). Om det misslyckas provas OpenTopoData och sedan Open-Elevation för höjden. Markhöjden är lika med din höjd över horisonten bara när omgivningen ligger nära havsytan, så kontrollera värdet.", "det5": "Skymningszoner: borgerlig skymning när solens mittpunkt är mellan h0 och −6°, nautisk mellan −6° och −12°, astronomisk mellan −12° och −18°, natt under −18°. Gränserna är de vedertagna och beror inte på höjd- eller terränginställningarna.", "det6": "Polarnatt och midnattssol är dagarna utan både soluppgång och solnedgång. De beräknas på samma sätt som tiderna, så periodtabellen och diagrammet stämmer alltid överens. Första eller sista dagen i en sådan period kan ha en soluppgång utan solnedgång eller tvärtom; de dagarna visas för sig. <a href=\"tests.html\">Regressionstester</a> jämför resultaten med US Naval Observatory och Astronomy Engine. Solens läge beräknas med <a href=\"https://github.com/cosinekitty/astronomy\" target=\"_blank\" rel=\"noopener\">Astronomy Engine</a> (VSOP87-teori, testad mot NOVAS och JPL Horizons med 1 bågminuts noggrannhet). Om det inte går att ladda använder sidan de enklare formlerna från Astronomical Almanac. Verklig soluppgång och solnedgång kan ändå skilja sig en minut eller mer, eftersom ljusbrytningen nära horisonten varierar med vädret, särskilt på höga breddgrader.", "attrib": "Höjd, tidszoner och platssökning: <a href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener\">Open-Meteo.com</a> (<a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>), höjd från Copernicus DEM GLO-90 · terränghorisont från <a href=\"https://registry.opendata.aws/terrain-tiles/\" target=\"_blank\" rel=\"noopener\">Terrain Tiles</a> · ortnamn från <a href=\"https://www.geonames.org/\" target=\"_blank\" rel=\"noopener\">GeoNames</a>. <a href=\"#credits\">Alla källor</a>", "disclaimer": "Resultaten är ungefärliga och lämnas utan garanti. De är inte avsedda för navigering eller säkerhetskritisk användning."});
+Object.assign(I18N.fi, {"days_word": "päivää", "det1": "Aurinko on noussut, kun sen yläreuna saavuttaa näennäisen horisontin. Auringon keskipisteen rajakorkeus on", "det2": "<code>h0 = −0,833° − 2,076°·√H / 60 + maasto</code>", "det3": "−0,833° sisältää tavanomaisen valon taittumisen ja auringon säteen. √H-termi on merenpinnan horisontin painuma H metrin korkeudelta katsottuna, taittuminen mukaan lukien. Se pätee, kun maa auringon suunnassa on noin H metriä alempana, esimerkiksi rannikolla tai tunturin laella alangon yllä. Laaksossa aseta H nollaksi (tai korkeudeksesi laakson pohjasta) ja anna vuoret positiivisena maaston kulmana.", "det4": "”Hae” hakee <em>maanpinnan korkeuden merenpinnasta</em> ja aikavyöhykkeen Open-Meteosta (Copernicus DEM). Jos se ei onnistu, korkeutta haetaan OpenTopoDatasta ja sitten Open-Elevationista. Maanpinnan korkeus on sama kuin korkeutesi horisontin yläpuolella vain, jos ympäristö on lähellä merenpinnan tasoa, joten tarkista luku.", "det5": "Hämärävyöhykkeet: porvarillinen hämärä, kun auringon keskipiste on h0:n ja −6°:n välillä, nauttinen −6°:n ja −12°:n välillä, tähtitieteellinen −12°:n ja −18°:n välillä, yö alle −18°. Rajat ovat vakiintuneet eivätkä riipu korkeus- tai maastoasetuksista.", "det6": "Kaamos ja yötön yö ovat päiviä, joilla ei ole auringonnousua eikä -laskua. Ne lasketaan samalla tavalla kuin kellonajat, joten jaksotaulukko ja kaavio ovat aina yhtä mieltä. Tällaisen jakson ensimmäisenä tai viimeisenä päivänä voi olla nousu ilman laskua tai päinvastoin; nämä päivät näytetään erikseen. <a href=\"tests.html\">Regressiotestit</a> vertaavat tuloksia Yhdysvaltain laivaston observatorioon (USNO) ja Astronomy Engineen. Auringon paikat lasketaan <a href=\"https://github.com/cosinekitty/astronomy\" target=\"_blank\" rel=\"noopener\">Astronomy Engine</a> -kirjastolla (VSOP87-teoria, testattu NOVAS- ja JPL Horizons -tietoja vasten 1 kaariminuutin tarkkuudella). Jos sitä ei saada ladattua, sivu käyttää karkeampia Astronomical Almanac -kaavoja. Todellinen nousu ja lasku voivat silti poiketa minuutin tai enemmän, koska valon taittuminen horisontin lähellä vaihtelee sään mukaan, varsinkin korkeilla leveysasteilla.", "attrib": "Korkeus, aikavyöhykkeet ja paikkahaku: <a href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener\">Open-Meteo.com</a> (<a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>), korkeus Copernicus DEM GLO-90 -mallista · maaston horisontti <a href=\"https://registry.opendata.aws/terrain-tiles/\" target=\"_blank\" rel=\"noopener\">Terrain Tiles</a> -aineistosta · paikannimet <a href=\"https://www.geonames.org/\" target=\"_blank\" rel=\"noopener\">GeoNames</a>-palvelusta ja OpenStreetMapista (<a href=\"https://overpass-api.de/\" target=\"_blank\" rel=\"noopener\">Overpass API</a>). <a href=\"#credits\">Kaikki lähteet</a>", "disclaimer": "Tulokset ovat likimääräisiä, eikä niille anneta takuuta. Ne eivät sovellu navigointiin eivätkä turvallisuuskriittiseen käyttöön."});
+Object.assign(I18N.sv, {"days_word": "dagar", "det1": "Solen räknas som uppe när dess övre kant når den skenbara horisonten. Gränshöjden för solens mittpunkt är", "det2": "<code>h0 = −0,833° − 2,076°·√H / 60 + terräng</code>", "det3": "−0,833° täcker normal ljusbrytning och solens radie. √H-termen är hur mycket havshorisonten sänks sett från H meters höjd, ljusbrytning inräknad. Den stämmer när marken mot solen ligger ungefär H meter under dig, till exempel vid kusten eller på en fjälltopp ovanför lågland. I en dal: sätt H till 0 (eller din höjd över dalbotten) och ange bergen som en positiv terrängvinkel.", "det4": "”Hämta” hämtar <em>markens höjd över havet</em> och tidszonen från Open-Meteo (Copernicus DEM). Om det misslyckas provas OpenTopoData och sedan Open-Elevation för höjden. Markhöjden är lika med din höjd över horisonten bara när omgivningen ligger nära havsytan, så kontrollera värdet.", "det5": "Skymningszoner: borgerlig skymning när solens mittpunkt är mellan h0 och −6°, nautisk mellan −6° och −12°, astronomisk mellan −12° och −18°, natt under −18°. Gränserna är de vedertagna och beror inte på höjd- eller terränginställningarna.", "det6": "Polarnatt och midnattssol är dagarna utan både soluppgång och solnedgång. De beräknas på samma sätt som tiderna, så periodtabellen och diagrammet stämmer alltid överens. Första eller sista dagen i en sådan period kan ha en soluppgång utan solnedgång eller tvärtom; de dagarna visas för sig. <a href=\"tests.html\">Regressionstester</a> jämför resultaten med US Naval Observatory och Astronomy Engine. Solens läge beräknas med <a href=\"https://github.com/cosinekitty/astronomy\" target=\"_blank\" rel=\"noopener\">Astronomy Engine</a> (VSOP87-teori, testad mot NOVAS och JPL Horizons med 1 bågminuts noggrannhet). Om det inte går att ladda använder sidan de enklare formlerna från Astronomical Almanac. Verklig soluppgång och solnedgång kan ändå skilja sig en minut eller mer, eftersom ljusbrytningen nära horisonten varierar med vädret, särskilt på höga breddgrader.", "attrib": "Höjd, tidszoner och platssökning: <a href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener\">Open-Meteo.com</a> (<a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>), höjd från Copernicus DEM GLO-90 · terränghorisont från <a href=\"https://registry.opendata.aws/terrain-tiles/\" target=\"_blank\" rel=\"noopener\">Terrain Tiles</a> · ortnamn från <a href=\"https://www.geonames.org/\" target=\"_blank\" rel=\"noopener\">GeoNames</a> och OpenStreetMap (<a href=\"https://overpass-api.de/\" target=\"_blank\" rel=\"noopener\">Overpass API</a>). <a href=\"#credits\">Alla källor</a>", "disclaimer": "Resultaten är ungefärliga och lämnas utan garanti. De är inte avsedda för navigering eller säkerhetskritisk användning."});
 I18N.en.days_word = "days";
 function tt(key, vars) {
   let s = (I18N[LANG] && I18N[LANG][key]) || I18N.en[key] || key;
@@ -1074,6 +1081,61 @@ const fmtHM = h => {
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
 let placeName = "Kilpisjärvi";
+// For a point clicked on the map: the nearest named place in OpenStreetMap
+let placeNear = null;          // { tags, km, az } or null
+const DIR_WORDS = {
+  en: ["N", "NE", "E", "SE", "S", "SW", "W", "NW"],
+  fi: ["pohjoiseen", "koilliseen", "itään", "kaakkoon", "etelään", "lounaaseen", "länteen", "luoteeseen"],
+  sv: ["norr", "nordost", "öster", "sydost", "söder", "sydväst", "väster", "nordväst"] };
+function nearText() {
+  if (!placeNear) return "";
+  const t = placeNear.tags, name = t["name:" + LANG] || t.name;
+  if (placeNear.km < 1.5) return tt("near {name}", { name });
+  const km = placeNear.km < 10 ? nf(placeNear.km, 1).replace(/[.,]0$/, "") : String(Math.round(placeNear.km));
+  return tt("{km} km {dir} of {name}", { km, name, dir: DIR_WORDS[LANG][Math.round(((placeNear.az % 360) + 360) % 360 / 45) % 8] });
+}
+// The name shown in titles: a coordinate name gets "10 km NW of Utsjoki" after it
+const displayName = () => placeNear && isCoordName(placeName) ? `${placeName} (${nearText()})` : placeName;
+
+let nearSeq = 0;
+async function lookupNearest(lat, lon) {
+  const req = ++nearSeq;
+  placeNear = null;
+  const q = (r, kinds) => `[out:json][timeout:15];node(around:${r},${lat},${lon})[place~"^(${kinds})$"][name];out body;`;
+  const endpoints = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
+  const run = async query => {
+    for (const ep of endpoints) {
+      try {
+        const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
+        const r = await fetch(ep, { method: "POST", body: "data=" + encodeURIComponent(query), signal: ctl.signal,
+                                    headers: { "Content-Type": "application/x-www-form-urlencoded" } });
+        clearTimeout(timer);
+        if (r.ok) return (await r.json()).elements || [];
+      } catch (e) { /* try the next server */ }
+    }
+    return null;
+  };
+  // search outward: villages and hamlets within 15 km, then 60 km; else towns and cities within 250 km
+  let els = await run(q(15000, "city|town|village|hamlet"));
+  if (els && !els.length && req === nearSeq) els = await run(q(60000, "city|town|village|hamlet"));
+  if (els && !els.length && req === nearSeq) els = await run(q(250000, "city|town"));
+  if (req !== nearSeq || !els || !els.length) return;
+  // the nearest one; a hamlet only wins if it is much closer than a village
+  const dist = e => haversineKm(lat, lon, e.lat, e.lon) * (e.tags.place === "hamlet" ? 2 : 1);
+  const best = els.reduce((a, e) => dist(e) < dist(a) ? e : a);
+  placeNear = { tags: best.tags, km: haversineKm(best.lat, best.lon, lat, lon), az: bearingDeg(best.lat, best.lon, lat, lon) };
+  update();
+}
+function haversineKm(la1, lo1, la2, lo2) {
+  const a = Math.sin((la2 - la1) * RAD / 2) ** 2 + Math.cos(la1 * RAD) * Math.cos(la2 * RAD) * Math.sin((lo2 - lo1) * RAD / 2) ** 2;
+  return 2 * 6371.0088 * Math.asin(Math.sqrt(a));
+}
+// direction from point 1 toward point 2, degrees from north
+function bearingDeg(la1, lo1, la2, lo2) {
+  const y = Math.sin((lo2 - lo1) * RAD) * Math.cos(la2 * RAD);
+  const x = Math.cos(la1 * RAD) * Math.sin(la2 * RAD) - Math.sin(la1 * RAD) * Math.cos(la2 * RAD) * Math.cos((lo2 - lo1) * RAD);
+  return (Math.atan2(y, x) / RAD + 360) % 360;
+}
 
 // A status may be given as a function, so that it can be redrawn in another language
 let statusFn = null;
@@ -1242,7 +1304,7 @@ function update() {
   drawDarkChart(lat, lon, year);
   drawMapSun();
 
-  document.title = tt("Sunrise and sunset in {place} {year}", { place: placeName, year });
+  document.title = tt("Sunrise and sunset in {place} {year}", { place: displayName(), year });
   syncHash();
 }
 
@@ -1981,7 +2043,7 @@ function drawSunChart(lat, lon, year, h0, periods, ty = null) {
   chart3State = { lat, lon, h0, lo, hi, m, pw, ph, y0d, y1d, sun, periods, tz, twilight, ty, year };
 
   // Titles
-  $("title3").textContent = tt("Sunrise and sunset in {place} {year}", { place: placeName, year });
+  $("title3").textContent = tt("Sunrise and sunset in {place} {year}", { place: displayName(), year });
   $("sub3").textContent = tt("Local clock time ({tz})", { tz }) + " · " + tt("fastest daily changes: {n}-day moving average", { n: smooth }) + " · " +
     (ty ? tt("first and last direct sun over the real terrain (grey dashed: flat horizon)") : tt("threshold h0 = {h0}°", { h0: nf(h0, 2) })) +
     " · " + tt("times after midnight are drawn above 24:00") ;
@@ -2339,7 +2401,7 @@ function drawDarkChart(lat, lon, year) {
   chart4State = { rows, m, pw, y0d, y1d, tz, thr, year };
   const darkNightsN = rows.filter(r => r.dark > 0).length, total = rows.reduce((a, r) => a + r.dark, 0),
         totalMoonless = rows.reduce((a, r) => a + r.moonless, 0);
-  $("title4").textContent = tt("Darkness for aurora watching, {place} {year}", { place: placeName, year });
+  $("title4").textContent = tt("Darkness for aurora watching, {place} {year}", { place: displayName(), year });
   $("sub4").textContent = tt("Hours per night with the sun below {thr}°, split by whether the Moon is up.", { thr: String(thr).replace("-", "−") }) + " " +
     tt("{n} nights have some darkness · {h} dark hours in all, {m} of them without the Moon.", { n: darkNightsN, h: Math.round(total), m: Math.round(totalMoonless) }) + " " +
     tt("Clouds and aurora activity are not included.");
@@ -2464,7 +2526,7 @@ $("dlcsv").onclick = () => {
                 "place", "latitude", "longitude", "time_zone", "horizon", "observer_height_m", "terrain_angle_deg", "eye_height_m", "h0_deg"];
   if (ty) head.splice(6, 0, "direct_sun_min", "times_behind_terrain");
   if (ty) head.splice(4, 0, "flat_sunrise", "flat_sunset", "flat_day_status");
-  const meta = [placeName, lat.toFixed(4), lon.toFixed(4), tz, mode === "dem" ? "terrain" : mode,
+  const meta = [displayName(), lat.toFixed(4), lon.toFixed(4), tz, mode === "dem" ? "terrain" : mode,
                 mode === "manual" ? (+$("elev").value || 0) : "", mode === "manual" ? (+$("horizon").value || 0) : "",
                 mode === "dem" ? eyeHeight() : "", h0.toFixed(3)];
   const lines = [head.join(",")];
@@ -2525,6 +2587,8 @@ function setPoint(lat, lon, { pan = false, name = null } = {}) {
   $("lat").value = (+lat).toFixed(4);
   $("lon").value = (+lon).toFixed(4);
   placeName = name || `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? "N" : "S"} ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? "E" : "W"}`;
+  placeNear = null; nearSeq++;
+  if (!name) lookupNearest(+lat, +lon);
   if (marker) {
     marker.setLatLng([lat, lon]);
     if (pan) map.setView([lat, lon], Math.max(map.getZoom(), 6));
@@ -2705,6 +2769,8 @@ function applyHash(hash = location.hash) {
   $("lat").value = lat.toFixed(4); $("lon").value = lon.toFixed(4);
   placeName = p.get("place") ||
     `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? "N" : "S"} ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? "E" : "W"}`;
+  placeNear = null; nearSeq++;
+  if (!p.get("place")) lookupNearest(lat, lon);       // a link to a bare point: find its nearest place again
   const H = parseFloat(p.get("h")), terr = parseFloat(p.get("terrain")), yr = parseInt(p.get("year"));
   $("elev").value = isFinite(H) ? Math.min(9000, Math.max(0, H)) : 0;
   $("horizon").value = isFinite(terr) ? Math.min(15, Math.max(-5, terr)) : 0;
@@ -2748,7 +2814,7 @@ $("copylink").onclick = async () => {
 if (navigator.share) {
   $("sharebtn").hidden = false;
   $("sharebtn").onclick = () => navigator.share({
-    title: document.title, text: tt("Sunrise, sunset and twilight in {place} through {year}", { place: placeName, year: $("year").value }), url: shareURL()
+    title: document.title, text: tt("Sunrise, sunset and twilight in {place} through {year}", { place: displayName(), year: $("year").value }), url: shareURL()
   }).catch(() => {});
 }
 
