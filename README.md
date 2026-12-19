@@ -8,6 +8,8 @@ An interactive single-page app that shows, for any place on Earth and any year:
 - **civil, nautical and astronomical twilight** as shaded zones
 - **polar night and midnight sun** periods, with their start and end dates
 - the effect of the **observer's height** (horizon dip) and of **mountains on the horizon**
+- the **real horizon traced from elevation data**: first and last direct sun, and the
+  days the sun stays behind the fells or above them all night
 
 **Open the app:** https://akihav-utu.github.io/Sunrise_sunset/ (once GitHub Pages is enabled)
 or download `index.html` and open it in a browser.
@@ -18,6 +20,11 @@ or download `index.html` and open it in a browser.
 
 - Search for a place by name, click the map, drag the pin, or type coordinates.
   Presets: Kilpisjärvi, Saana summit, Utsjoki, Nuorgam, Helsinki, Tromsø, Longyearbyen.
+- Choose the horizon: **Flat** (standard sea-level horizon, terrain ignored), **Manual**
+  (your own height and terrain angle) or **Real terrain** (traced from elevation data,
+  with the flat-horizon curves kept as dashed lines for comparison). Real terrain also
+  shows a horizon profile with the sun's paths at the solstices and equinox; hovering over
+  the main chart draws that day's path.
 - Clicking the map looks up the ground elevation and time zone (Open-Meteo). The elevation is
   used as the observer's height above the horizon. That's right on a coast or a summit above
   lowland; in a valley set the height to 0 and enter the surrounding mountains as a
@@ -28,7 +35,7 @@ or download `index.html` and open it in a browser.
   *Copy link* gives a link that opens exactly that view, for example
   [Kilpisjärvi 2026](https://akihav-utu.github.io/Sunrise_sunset/#lat=69.0600&lon=20.5489&place=Kilpisj%C3%A4rvi&year=2026&tz=Europe%2FHelsinki).
   Link settings: `lat`, `lon`, `place`, `h` (height, m), `terrain` (°), `year`, `tz`,
-  `smooth` (days) and `twilight=0`.
+  `smooth` (days), `twilight=0`, `horizon=flat|terrain` and `eye` (m, for real terrain).
 - Download the chart as SVG or PNG. Resize the chart with the size slider and the panels
   with the divider between them.
 
@@ -41,6 +48,10 @@ or download `index.html` and open it in a browser.
   radius, and the √H term is the dip of the horizon from H metres up.
 - Polar night: the sun's altitude at solar noon stays below h0.
   Midnight sun: its altitude at solar midnight stays above h0.
+- Real terrain: elevation tiles (Terrarium, AWS Terrain Tiles) at three resolutions out
+  to 150 km; the horizon angle is traced every 0.5° of azimuth, allowing for the Earth's
+  curvature and terrestrial refraction (k = 0.13). The sun counts as visible when its upper
+  edge, raised by atmospheric refraction, clears that horizon.
 - Twilight: civil 0 to −6°, nautical −6 to −12°, astronomical −12 to −18° (standard limits,
   independent of the height setting).
 
@@ -68,6 +79,8 @@ Created by Aki Havulinna and Claude (Anthropic).
   elevation from the Copernicus DEM GLO-90 (© DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH
   2014–2018, provided under COPERNICUS by the European Union and ESA); place names from
   [GeoNames](https://www.geonames.org/) (CC BY 4.0)
+- Terrain horizon: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on the AWS Registry
+  of Open Data (Mapzen/Tilezen), see their [data attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
 - Fallbacks: [Nominatim](https://nominatim.org/) (© OpenStreetMap contributors, ODbL),
   [OpenTopoData](https://www.opentopodata.org/) (Mapzen terrain dataset), [Open-Elevation](https://open-elevation.com/)
 
