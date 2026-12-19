@@ -29,10 +29,12 @@ except the libraries the app loads.</p>
 <div id="banner">Running…</div>
 <table><thead><tr><th>Test</th><th>Result</th><th>Details</th></tr></thead><tbody id="out"></tbody></table>
 <iframe id="app" src="index.html" title="App under test"></iframe>
+<iframe id="phone" src="index.html#lat=69.0472&lon=20.7972&place=Kilpisj%C3%A4rvi&horizon=flat&year=2026&tz=Europe%2FHelsinki" title="App under test, phone width" style="width:390px;height:844px"></iframe>
 
 <script id="suite" type="text/plain">
-(function () {
+(async function () {
   const R = window.__R = [];
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
   const ok = (group, name, pass, detail = "") => R.push({ group, name, pass: !!pass, detail: String(detail) });
   const keepTable = activeTable;
   const toMin = s => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
@@ -82,7 +84,7 @@ except the libraries the app loads.</p>
 
   // ---- 3. Polar periods: the period table and the daily times must agree
   Object.entries(PLACES).forEach(([n, [lat, lon, tz]]) => {
-    const h0 = -0.833, pp = polarPeriods(lat, lon, 2026, h0), sy = computeSunYear(lat, lon, 2026, h0, tz, 7);
+    const h0 = -0.833, pp = polarPeriods(lat, lon, 2026, h0, tz), sy = computeSunYear(lat, lon, 2026, h0, tz, 7);
     const byT = new Map(pp.days.map(d => [d.t, d.status]));
     const bad = sy.sun.filter(r => {
       const st = byT.get(r.d), R = isFinite(r.rise), S = isFinite(r.set);
@@ -93,12 +95,12 @@ except the libraries the app loads.</p>
   // known 2026 counts (polar night, midnight sun), flat horizon
   const KNOWN = { Kilpisjärvi: [41, 63], Utsjoki: [51, 71], Nuorgam: [53, 73], Tromsø: [48, 69], Longyearbyen: [111, 128], Helsinki: [0, 0], McMurdo: [116, 120] };
   Object.entries(KNOWN).forEach(([n, [pn, ms]]) => {
-    const [lat, lon] = PLACES[n], y = inYear(polarPeriods(lat, lon, 2026, -0.833).days, 2026);
+    const [lat, lon, tz] = PLACES[n], y = inYear(polarPeriods(lat, lon, 2026, -0.833, tz).days, 2026);
     const a = y.filter(d => d.status === "night").length, b = y.filter(d => d.status === "sun").length;
     ok("Polar day counts 2026", n, a === pn && b === ms, `polar night ${a} (expected ${pn}), midnight sun ${b} (expected ${ms})`);
   });
   { // Saana summit, 556 m above the lake
-    const y = inYear(polarPeriods(69.0436, 20.8561, 2026, thresholdAltitude(556, 0)).days, 2026);
+    const y = inYear(polarPeriods(69.0436, 20.8561, 2026, thresholdAltitude(556, 0), "Europe/Helsinki").days, 2026);
     const a = y.filter(d => d.status === "night").length, b = y.filter(d => d.status === "sun").length;
     ok("Polar day counts 2026", "Saana summit, 556 m", a === 29 && b === 71, `polar night ${a} (expected 29), midnight sun ${b} (expected 71)`);
   }
@@ -174,9 +176,55 @@ except the libraries the app loads.</p>
     history.replaceState(null, "", keep || "#");
   }
 
+  // ---- 7. Date line at high latitude: period table and daily times on the same local dates
+  {
+    const [lat, lon, tz] = [71.2, -179.7, "Asia/Anadyr"];
+    const pp = polarPeriods(lat, lon, 2026, -0.833, tz), sy = computeSunYear(lat, lon, 2026, -0.833, tz, 7);
+    const byT = new Map(pp.days.map(d => [d.t, d.status]));
+    const bad = sy.sun.filter(r => { const st = byT.get(r.d), R = isFinite(r.rise), S = isFinite(r.set);
+      return st === "normal" ? !(R && S) : st === "lone" ? R === S : (R || S); });
+    const pn = pp.periods.find(q => q.type === "Polar night" && q.start >= Date.UTC(2026, 6, 1));
+    const fmt = t => new Date(t).toISOString().slice(0, 10);
+    ok("Date line, Arctic", "71.2°N 179.7°W (Asia/Anadyr): period table agrees with daily times", bad.length === 0,
+       bad.length ? `${bad.length} days disagree, first ${fmt(bad[0].d)}` : `polar night from ${pn ? fmt(pn.start) : "?"}`);
+    const before = pn && sy.sun.find(r => r.d === pn.start - DAY), first = pn && sy.sun.find(r => r.d === pn.start);
+    ok("Date line, Arctic", "polar night starts the day after the last sunset", before && first && isFinite(before.set) && !isFinite(first.set) && !isFinite(first.rise),
+       before ? `last sunset ${fmt(before.d)} ${fmtHM(before.set)}` : "");
+  }
+
+  // ---- 8. The link never takes a value typed in the moment before it is written
+  {
+    const keep = $("year").value;
+    $("year").value = "2025"; update();          // valid: the link update is scheduled
+    $("year").value = "1899"; update();          // invalid, typed straight after
+    await sleep(450);
+    const y = new URLSearchParams(location.hash.slice(1)).get("year");
+    ok("Links", "a valid year followed at once by an invalid one: the link keeps the valid one", y === "2025", `year in link: ${y}`);
+    $("year").value = keep; update(); await sleep(300);
+  }
+
+  // ---- 9. Phone layout, in a 390 px wide frame
+  {
+    const fr = window.parent.document.getElementById("phone");
+    let pw = null;
+    for (let i = 0; i < 60 && !(pw && pw.chartWidth && pw.document.querySelector("#chart3 text")); i++) { await sleep(250); try { pw = fr.contentWindow; } catch (e) {} }
+    if (!pw || !pw.document.querySelector("#chart3 text")) ok("Phone layout", "phone frame loaded", false, "the 390 px frame didn't load");
+    else {
+      const d = pw.document, page = d.documentElement.scrollWidth;
+      ["chart", "chart3", "chart4"].forEach(id => {
+        const svg = d.getElementById(id), w = svg.getBoundingClientRect().width, sc = w / svg.viewBox.baseVal.width;
+        const fs = [...svg.querySelectorAll("text")].filter(t => t.textContent.trim() && t.getAttribute("fill") !== "none")
+          .map(t => parseFloat(pw.getComputedStyle(t).fontSize) * sc);
+        const minF = Math.min(...fs);
+        ok("Phone layout", `#${id}: text at least 10 px`, minF >= 9.9, `smallest ${minF.toFixed(1)} px, drawn ${Math.round(w)} px wide`);
+      });
+      ok("Phone layout", "page no wider than the screen", page <= 390, `page width ${page} px`);
+    }
+  }
+
   activeTable = keepTable;
   window.TEST_RESULTS = R;
-})();
+})().catch(e => { (window.__R || []).push({ group: "Suite", name: "stopped with an error", pass: false, detail: e.message }); window.TEST_RESULTS = window.__R; });
 </script>
 
 <script>
@@ -211,7 +259,11 @@ frame.addEventListener("load", () => {
         s.textContent = "try {" + document.getElementById("suite").textContent +
           "} catch (e) { (window.__R || []).push({ group: 'Suite', name: 'stopped with an error', pass: false, detail: e.message }); window.TEST_RESULTS = window.__R; }";
         w.document.body.appendChild(s);
-        report(w.TEST_RESULTS || [{ group: "Suite", name: "ran", pass: false, detail: "no results" }]);
+        let n = 0;
+        const poll = () => { if (w.TEST_RESULTS) report(w.TEST_RESULTS);
+          else if (n++ < 120) setTimeout(poll, 250);
+          else report((w.__R || []).concat([{ group: "Suite", name: "finished", pass: false, detail: "timed out" }])); };
+        poll();
       } catch (e) { report([{ group: "Suite", name: "error", pass: false, detail: e.message }]); }
     }, 800);
   };

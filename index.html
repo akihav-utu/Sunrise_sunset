@@ -653,6 +653,7 @@ const I18N = {
     "Full chart ↔": "Koko kaavio ↔",
     "Fit to screen": "Sovita näyttöön",
     "in {name}": "alueella {name}",
+    "No time zone found here (open sea?); using nautical time {tz}.": "Aikavyöhykettä ei löytynyt (avomeri?); käytetään merenkulun aikaa {tz}.",
     "near {name}": "lähellä paikkaa {name}",
     "{km} km {dir} of {name}": "{km} km {dir} paikasta {name}",
     "Check the highlighted values. Allowed:": "Tarkista korostetut arvot. Sallitut:",
@@ -823,6 +824,7 @@ const I18N = {
     "Full chart ↔": "Hela diagrammet ↔",
     "Fit to screen": "Anpassa till skärmen",
     "in {name}": "i {name}",
+    "No time zone found here (open sea?); using nautical time {tz}.": "Ingen tidszon hittades här (öppet hav?); nautisk tid {tz} används.",
     "near {name}": "nära {name}",
     "{km} km {dir} of {name}": "{km} km {dir} om {name}",
     "Check the highlighted values. Allowed:": "Kontrollera de markerade värdena. Tillåtet:",
@@ -964,11 +966,12 @@ function localDayUTC(d, lon, tz) {
 }
 
 // Daily noon/midnight altitudes from Jul 1 (year-1) to Jun 30 (year+1)
-function dailyAltitudes(lat, lon, year) {
+// t is the local calendar date (as a UTC midnight); tz maps it to the right solar day
+function dailyAltitudes(lat, lon, year, tz = "UTC") {
   const start = Date.UTC(year - 1, 6, 1), end = Date.UTC(year + 1, 5, 30);
   const out = [];
   for (let t = start; t <= end; t += DAY) {
-    const dec = declination((t - J2000) / DAY + 0.5 - lon / 360);
+    const dec = declination((localDayUTC(t, lon, tz) - J2000) / DAY + 0.5 - lon / 360);
     out.push({ t, noon: 90 - Math.abs(lat - dec), midnight: Math.abs(lat + dec) - 90 });
   }
   return out;
@@ -1001,9 +1004,10 @@ function dayStatus(dU, lat, lon, h0) {
   return { st, status: sunAltAzAt(st.noon, lat, lon)[0] < h0 + limbCorrection(c) ? "night" : "sun" };
 }
 
-function polarPeriods(lat, lon, year, h0) {
-  const days = dailyAltitudes(lat, lon, year);
-  days.forEach(d => d.status = dayStatus(d.t, lat, lon, h0).status);
+function polarPeriods(lat, lon, year, h0, tz = "UTC") {
+  const days = dailyAltitudes(lat, lon, year, tz);
+  // the same local dates as the sunrise/sunset table (differs at the date line)
+  days.forEach(d => d.status = dayStatus(localDayUTC(d.t, lon, tz), lat, lon, h0).status);
   const periods = [
     ...runs(days, d => d.status === "night", "Polar night", year),
     ...runs(days, d => d.status === "sun", "Midnight sun", year)
@@ -1104,49 +1108,68 @@ function nearText() {
 const displayName = () => placeNear && isCoordName(placeName) ? `${placeName} (${nearText()})` : placeName;
 
 let nearSeq = 0;
-// Three free OpenStreetMap services are asked at once, since any of them can be slow
-// or down: Photon (komoot) and Overpass give the nearest village or town; Nominatim
-// is the fallback, and in remote areas it often knows only the municipality ("in Tana").
+// Free OpenStreetMap services, asked in turn so that a click usually costs one or two
+// requests: Nominatim first (in towns it names the district, "Vuosaari, Helsinki");
+// in the countryside Photon (komoot) for the nearest village or town; Overpass only
+// if Photon doesn't answer. Answers are remembered, and quick clicks are held back.
 const PLACE_KINDS = ["city", "town", "village", "hamlet"];
+const nearCache = new Map();
+let nearTimer = null, nominatimLast = 0;
 async function fetchJSONTimeout(url, ms, opt = {}) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
   try { const r = await fetch(url, { ...opt, signal: ctl.signal }); return r.ok ? await r.json() : null; }
   catch (e) { return null; } finally { clearTimeout(timer); }
 }
-async function lookupNearest(lat, lon) {
+function lookupNearest(lat, lon) {
   const req = ++nearSeq;               // (a new point has already cleared placeNear)
-  // a hamlet only wins if it is much closer than a village or town
-  const score = e => haversineKm(lat, lon, e.lat, e.lon) * (e.kind === "hamlet" ? 2 : 1);
-  // inside: the town district the point lies in ("Vuosaari, Helsinki"), which beats
-  // a distance to the nearest place; area: a municipality, the last resort
-  let best = null, area = null, inside = null;
-  const show = () => {
-    if (req !== nearSeq) return;
-    const next = inside ? { inside }
-      : best ? { tags: { name: best.name }, km: haversineKm(best.lat, best.lon, lat, lon), az: bearingDeg(best.lat, best.lon, lat, lon) }
-      : area ? { tags: { name: area }, area: true } : null;
-    if (next && JSON.stringify(next) !== JSON.stringify(placeNear)) { placeNear = next; update(); }
+  clearTimeout(nearTimer);
+  const key = `${(+lat).toFixed(3)},${(+lon).toFixed(3)},${LANG}`;
+  if (nearCache.has(key)) { placeNear = nearCache.get(key); update(); return; }
+  nearTimer = setTimeout(() => findNearest(lat, lon, req, key), 400);
+}
+async function findNearest(lat, lon, req, key) {
+  const stale = () => req !== nearSeq;
+  const score = e => haversineKm(lat, lon, e.lat, e.lon) * (e.kind === "hamlet" ? 2 : 1);   // a hamlet must be much closer
+  const show = next => {
+    if (stale() || !next) return;
+    nearCache.set(key, next);
+    if (nearCache.size > 200) nearCache.delete(nearCache.keys().next().value);
+    if (JSON.stringify(next) !== JSON.stringify(placeNear)) { placeNear = next; update(); }
   };
-  const add = list => { list.forEach(e => { if (e.name && PLACE_KINDS.includes(e.kind) && (!best || score(e) < score(best))) best = e; }); show(); };
+  const fromPlace = e => ({ tags: { name: e.name }, km: haversineKm(e.lat, e.lon, lat, lon), az: bearingDeg(e.lat, e.lon, lat, lon) });
+  const nearest = list => list.filter(e => e.name && PLACE_KINDS.includes(e.kind)).reduce((a, e) => !a || score(e) < score(a) ? e : a, null);
+
+  // 1) Nominatim, district level; at most one request a second (its usage policy)
+  const wait = nominatimLast + 1100 - Date.now();
+  if (wait > 0) await new Promise(r => setTimeout(r, wait));
+  if (stale()) return;
+  nominatimLast = Date.now();
+  const j = await fetchJSONTimeout(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=14&accept-language=${LANG}`, 8000);
+  if (stale()) return;
+  if (j && j.name) {
+    const a = j.address || {}, district = a.suburb || a.quarter || a.neighbourhood, town = a.city || a.town;
+    if (district && (["suburb", "quarter", "neighbourhood", "city_district"].includes(j.addresstype) || town)) {
+      return show({ inside: town && town !== district ? `${district}, ${town}` : district });
+    }
+    // countryside: Nominatim knows only the municipality, whose "town" point can be far away
+    show({ tags: { name: j.name }, area: true });
+  }
+  // 2) Photon: the nearest village or town (a city only if there is neither)
   const photon = (kind, r, n) => fetchJSONTimeout(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&osm_tag=place:${kind}&radius=${r}&limit=${n}`, 6000)
-    .then(j => add(((j && j.features) || []).filter(f => f.properties && f.geometry && f.properties.osm_key === "place")
-      .map(f => ({ name: f.properties.name, kind: f.properties.osm_value, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }))));
-  const overpass = () => fetchJSONTimeout("https://overpass-api.de/api/interpreter", 20000, {
+    .then(x => x && (x.features || []).filter(f => f.properties && f.geometry && f.properties.osm_key === "place")
+      .map(f => ({ name: f.properties.name, kind: f.properties.osm_value, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] })));
+  let answers = await Promise.all([photon("village", 60, 3), photon("town", 150, 2)]);
+  if (stale()) return;
+  let best = nearest(answers.filter(Boolean).flat());
+  if (!best && answers.some(Boolean)) best = nearest((await photon("city", 250, 2)) || []);
+  // 3) Overpass, only if Photon did not answer at all
+  if (!best && !answers.some(Boolean) && !stale()) {
+    const o = await fetchJSONTimeout("https://overpass-api.de/api/interpreter", 20000, {
       method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: "data=" + encodeURIComponent(`[out:json][timeout:18];node(around:30000,${lat},${lon})[place~"^(city|town|village|hamlet)$"][name];out body;`) })
-    .then(j => add(((j && j.elements) || []).map(e => ({ name: e.tags["name:" + LANG] || e.tags.name, kind: e.tags.place, lat: e.lat, lon: e.lon }))));
-  // Nominatim at district level (zoom 14): in towns it names the suburb or quarter
-  // the point is in; in the countryside it only knows the village or municipality area
-  const nominatim = () => fetchJSONTimeout(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=14&accept-language=${LANG}`, 8000)
-    .then(j => {
-      if (!j || !j.name) return;
-      const a = j.address || {}, district = a.suburb || a.quarter || a.neighbourhood, town = a.city || a.town;
-      if (district && ["suburb", "quarter", "neighbourhood", "city_district"].includes(j.addresstype) || (district && town)) {
-        inside = town && town !== district ? `${district}, ${town}` : district; show();
-      } else { area = j.name; show(); }   // countryside: only the municipality ("in Tana"); its
-                                           // "town" point is the municipal centre, often far away
-    });
-  await Promise.all([photon("village", 60, 3), photon("town", 150, 2), photon("hamlet", 30, 3), photon("city", 250, 2), overpass(), nominatim()]);
+      body: "data=" + encodeURIComponent(`[out:json][timeout:18];node(around:30000,${lat},${lon})[place~"^(city|town|village|hamlet)$"][name];out body;`) });
+    best = nearest(((o && o.elements) || []).map(e => ({ name: e.tags["name:" + LANG] || e.tags.name, kind: e.tags.place, lat: e.lat, lon: e.lon })));
+  }
+  if (best) show(fromPlace(best));
 }
 function haversineKm(la1, lo1, la2, lo2) {
   const a = Math.sin((la2 - la1) * RAD / 2) ** 2 + Math.cos(la1 * RAD) * Math.cos(la2 * RAD) * Math.sin((lo2 - lo1) * RAD / 2) ** 2;
@@ -1192,7 +1215,7 @@ async function lookup({ setHeight = true } = {}) {
   const stale = () => req !== lookupSeq || +$("lat").value !== lat || +$("lon").value !== lon;
   setStatus(() => tt("Looking up elevation and time zone…"));
   const errors = [];
-  let elev = null, tz = null, source = null;
+  let elev = null, tz = null, source = null, tzNautical = false;
 
   // 1) Open-Meteo: elevation + time zone in one call
   try {
@@ -1200,6 +1223,7 @@ async function lookup({ setHeight = true } = {}) {
                               `&timezone=auto&forecast_days=1&daily=sunrise`);
     if (isFinite(j.elevation)) { elev = j.elevation; source = "Open-Meteo"; }
     if (j.timezone && j.timezone !== "GMT") tz = j.timezone;
+    else if (j.timezone === "GMT") tzNautical = true;     // Open-Meteo's answer when it finds no zone
   } catch (e) { errors.push(e.message); }
 
   // 2) Fallbacks for elevation
@@ -1217,13 +1241,20 @@ async function lookup({ setHeight = true } = {}) {
   }
 
   if (stale()) return;                      // a newer point or request has taken over
+  // no time zone here (open sea): nautical time, whole hours from the longitude
+  if (!tz && tzNautical) {
+    const n = Math.max(-12, Math.min(12, Math.round(lon / 15)));
+    tz = n === 0 ? "Etc/UTC" : `Etc/GMT${n > 0 ? "-" : "+"}${Math.abs(n)}`;    // Etc/GMT-2 = UTC+2
+  }
   const z = elev !== null ? Math.round(elev) : null;
   if (z !== null && setHeight) $("elev").value = Math.max(0, z);
   if (tz) setTimeZone(tz);
   if (elev !== null || tz) {
     setStatus(() => [
       z !== null ? tt("Ground elevation {z} m a.s.l. ({src})", { z, src: source }) + (setHeight ? tt(", now used as the height.") : ".") : "",
-      tz ? tt("Time zone {tz}.", { tz }) : "",
+      tz ? (tzNautical ? tt("No time zone found here (open sea?); using nautical time {tz}.",
+                            { tz: `UTC${tz === "Etc/UTC" ? "" : (tz.includes("-") ? "+" : "−") + tz.replace(/\D/g, "")} (${tz})` })
+                       : tt("Time zone {tz}.", { tz })) : "",
       z !== null && z > 50 && setHeight ? tt("In a valley, lower the height and enter the mountains as a terrain angle instead.") : ""
     ].filter(Boolean).join(" "));
   } else {
@@ -1252,6 +1283,7 @@ function checkInputs() {
     if (b) $(id).setAttribute("aria-invalid", "true"); else $(id).removeAttribute("aria-invalid");
   });
   document.body.classList.toggle("invalid", bad.length > 0);
+  if (bad.length && pendingHash) writeHash(pendingHash);   // keep the last valid values in the link now
   const msg = $("valmsg");
   msg.hidden = !bad.length;
   if (bad.length) {
@@ -1278,8 +1310,9 @@ function update() {
   $("terrhint").hidden = mode === "dem";
 
   const h0 = thresholdAltitude(H, terr);
-  const { days, periods } = polarPeriods(lat, lon, year, h0);
-  const ty = mode === "dem" && terrainReady(lat, lon) ? terrainYear(lat, lon, year) : null;
+  const tzSel = $("tz").value || "UTC";
+  const { days, periods } = polarPeriods(lat, lon, year, h0, tzSel);
+  const ty = mode === "dem" && terrainReady(lat, lon) ? terrainYear(lat, lon, year, tzSel) : null;
   const tPeriods = ty ? terrainPeriods(ty, year) : null;
 
   // ---- Panel 2
@@ -1569,12 +1602,13 @@ function terrainDay(d, lat, lon) {
   };
 }
 
-function terrainYear(lat, lon, year) {
-  const key = `${terrain.key}|${year}`;
+// Keyed by local calendar date, like the other tables
+function terrainYear(lat, lon, year, tz = "UTC") {
+  const key = `${terrain.key}|${year}|${tz}`;
   if (terrain.yearCache.has(key)) return terrain.yearCache.get(key);
   const days = [], map = new Map();
   for (let d = Date.UTC(year - 1, 6, 1); d <= Date.UTC(year + 1, 5, 30); d += DAY) {
-    const r = terrainDay(d, lat, lon); r.t = d; days.push(r); map.set(d, r);
+    const r = terrainDay(localDayUTC(d, lon, tz), lat, lon); r.t = d; days.push(r); map.set(d, r);
   }
   const res = { days, map };
   if (terrain.yearCache.size > 6) terrain.yearCache.clear();
@@ -1707,7 +1741,7 @@ function computeSunYear(lat, lon, year, h0, tz, smooth, ty = null) {
     const flatRise = rise, flatSet = set;
     let sunMin = isFinite(rise) && isFinite(set) ? (set - rise) / 60000 : NaN, gaps = 0;
     if (ty) {                         // real terrain: first and last direct sun
-      const tr = ty.map.get(dU);
+      const tr = ty.map.get(d);          // terrain days are keyed by local date
       rise = tr ? tr.riseUTC : NaN; set = tr ? tr.setUTC : NaN;
       sunMin = tr ? tr.sunMin : NaN; gaps = tr ? tr.gaps : 0;
     }
@@ -2102,7 +2136,8 @@ function drawSunChart(lat, lon, year, h0, periods, ty = null) {
         const chg = len !== null && lenP !== null ? ` <span class="small">(${len >= lenP ? "+" : "−"}${nf(Math.abs(len - lenP), 1)} ${tt("min/day")})</span>` : "";
         return `<tr><td>${fmtDM(Date.UTC(year, i, 15))}</td><td>${txt}</td><td class="num">${len !== null ? fmtLen(len) + chg : ""}</td></tr>`;
       }).join(""));
-  lastCsvRows = { sun, year, tz, lat, lon, ty, h0 };
+  lastCsvRows = { sun, year, tz, lat, lon, ty, h0, mode: hzMode(), H: +$("elev").value || 0,
+                  terr: +$("horizon").value || 0, eye: eyeHeight(), place: displayName() };
 
   lastSvg3 = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">` +
     `<text x="${m.l}" y="0" font-size="1" fill="none"> </text>` + s + `</svg>`;
@@ -2537,9 +2572,9 @@ function titledSvg() {
 }
 // Daily table: local times; a time on the next or previous day carries its own date
 $("dlcsv").onclick = () => {
-  const c = lastCsvRows; if (!c) return;
-  const { sun, year, tz, lat, lon, ty, h0 } = c;
-  const mode = hzMode();
+  const c = lastCsvRows; if (!c || !checkInputs()) return;
+  // the settings recorded with the last valid calculation, not the form as it is now
+  const { sun, year, tz, lat, lon, ty, h0, mode, H, terr, eye, place } = c;
   const lt = t0 => { if (!isFinite(t0)) return ""; const d = new Date(t0 + tzOffsetMs(t0, tz)); return d.toISOString().slice(0, 16).replace("T", " "); };
   const q = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
   // Plain table: one header row, the settings repeated as columns on every row
@@ -2548,16 +2583,15 @@ $("dlcsv").onclick = () => {
                 "place", "latitude", "longitude", "time_zone", "horizon", "observer_height_m", "terrain_angle_deg", "eye_height_m", "h0_deg"];
   if (ty) head.splice(6, 0, "direct_sun_min", "times_behind_terrain");
   if (ty) head.splice(4, 0, "flat_sunrise", "flat_sunset", "flat_day_status");
-  const meta = [displayName(), lat.toFixed(4), lon.toFixed(4), tz, mode === "dem" ? "terrain" : mode,
-                mode === "manual" ? (+$("elev").value || 0) : "", mode === "manual" ? (+$("horizon").value || 0) : "",
-                mode === "dem" ? eyeHeight() : "", h0.toFixed(3)];
+  const meta = [place, lat.toFixed(4), lon.toFixed(4), tz, mode === "dem" ? "terrain" : mode,
+                mode === "manual" ? H : "", mode === "manual" ? terr : "", mode === "dem" ? eye : "", h0.toFixed(3)];
   const lines = [head.join(",")];
   sun.forEach(r => {
     const { st, status: ds } = dayStatus(r.dU, lat, lon, h0), tw = [-6, -12, -18].map(h => sunTimes(r.dU, lat, lon, h));
     const flatStatus = { normal: "sunrise_and_sunset", lone: "rise_or_set_only", night: "polar_night", sun: "midnight_sun" }[ds];
     let status = flatStatus;
     if (ty) {
-      const tr = ty.map.get(r.dU);
+      const tr = ty.map.get(r.d);
       status = !tr ? "" : tr.noSun ? "no_direct_sun" : tr.midSun ? "sun_all_night" : "direct_sun_part_of_day";
     }
     const len = isFinite(r.riseUTC) && isFinite(r.setUTC) ? Math.round((r.setUTC - r.riseUTC) / 60000)
@@ -2575,8 +2609,9 @@ $("fullbtn").onclick = () => {
   fullChart = !fullChart; update();
   if (fullChart) $("chart3wrap").scrollLeft = 0;
 };
-$("dlsvg").onclick = () => download(new Blob([titledSvg()], { type: "image/svg+xml" }), fileBase() + ".svg");
+$("dlsvg").onclick = () => checkInputs() && download(new Blob([titledSvg()], { type: "image/svg+xml" }), fileBase() + ".svg");
 $("dlpng").onclick = () => {
+  if (!checkInputs()) return;
   const svg = titledSvg(), img = new Image(), scale = 2.5;
   const [, w, h] = svg.match(/viewBox="0 0 (\d+) (\d+)"/).map(Number);
   img.onload = () => {
@@ -2626,7 +2661,7 @@ PRESETS.forEach(([name, lat, lon, h, terr, tz]) => {
     $("elev").value = h; $("horizon").value = terr; setTimeZone(tz);
     if (h > 0 && hzMode() === "flat") document.querySelector('input[name="hzmode"][value="manual"]').checked = true;
     lookupSeq++;                             // ignore a lookup still running for the old point
-    setStatus(() => name === "Saana summit" ? tt("saana_msg") : "");
+    setStatus(() => name === "Saana summit" && hzMode() === "manual" ? tt("saana_msg") : "");
     setPoint(lat, lon, { pan: true, name: tt(name) });
   };
   $("presets").appendChild(b);
@@ -2640,7 +2675,7 @@ PRESETS.forEach(([name, lat, lon, h, terr, tz]) => {
 }));
 ["elev", "horizon", "year"].forEach(id => $(id).addEventListener("input", update));
 ["tz", "smooth", "twil"].forEach(id => $(id).addEventListener("change", update));
-document.querySelectorAll('input[name="hzmode"]').forEach(r => r.addEventListener("change", () => { update(); scheduleHorizon(); }));
+document.querySelectorAll('input[name="hzmode"]').forEach(r => r.addEventListener("change", () => { retranslateStatus(); update(); scheduleHorizon(); }));
 $("eye").addEventListener("input", () => { if (checkInputs()) scheduleHorizon(); });
 $("terrretry").onclick = () => runHorizon(true);
 $("terrhint").onclick = () => {
@@ -2764,13 +2799,18 @@ function stateToHash() {
 }
 
 let hashTimer = null, lastHash = "";
+// Called after a valid calculation: the link is built now, from the values just used,
+// and only written a moment later (a value typed in between can't get into it)
+let pendingHash = null;
+function writeHash(h) {
+  clearTimeout(hashTimer); pendingHash = null;
+  lastHash = h;
+  if (location.hash !== h) { try { history.replaceState(null, "", h); } catch (e) {} }
+}
 function syncHash() {
   clearTimeout(hashTimer);
-  hashTimer = setTimeout(() => {
-    const h = stateToHash();
-    lastHash = h;
-    if (location.hash !== h) { try { history.replaceState(null, "", h); } catch (e) {} }
-  }, 200);
+  const h = pendingHash = stateToHash();
+  hashTimer = setTimeout(() => writeHash(h), 200);
 }
 
 function shareURL() {
@@ -2835,7 +2875,7 @@ $("copylink").onclick = async () => {
 };
 if (navigator.share) {
   $("sharebtn").hidden = false;
-  $("sharebtn").onclick = () => navigator.share({
+  $("sharebtn").onclick = () => checkInputs() && navigator.share({
     title: document.title, text: tt("Sunrise, sunset and twilight in {place} through {year}", { place: displayName(), year: $("year").value }), url: shareURL()
   }).catch(() => {});
 }

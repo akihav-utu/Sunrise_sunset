@@ -112,8 +112,10 @@ and horizon are used* in the app.
 calculations in the browser and checks them: USNO reference times, Astronomy Engine's
 rise/set search for seven places over 2026 (within 1 min, 2 min on grazing days), the
 period table against the daily times, known polar-period lengths, days with a lone sunrise
-or sunset, the date line (Apia, Kiritimati), leap years, clock changes, terrain intervals
-with made-up horizons, links and input checks. Open it after changing the code; it needs a
+or sunset, the date line (Apia, Kiritimati, and an Arctic point at 179.7°W where the polar
+periods must fall on the same local dates as the daily times), leap years, clock changes,
+terrain intervals with made-up horizons, links and input checks (including a bad value typed
+just before the link is written), and the phone layout in a 390 px frame. Open it after changing the code; it needs a
 web server (GitHub Pages, or `python3 -m http.server`), not a local file.
 
 ## Offline and installing
@@ -146,8 +148,9 @@ Created by Aki Havulinna and Claude (Anthropic). Reviewed by ChatGPT (OpenAI).
   2014–2018, provided under COPERNICUS by the European Union and ESA); place names from
   [GeoNames](https://www.geonames.org/) (CC BY 4.0)
 - Nearest place to a map point: OpenStreetMap data (© OpenStreetMap contributors, ODbL) via
-  [Photon](https://photon.komoot.io/) by komoot, the [Overpass API](https://overpass-api.de/) and
-  [Nominatim](https://nominatim.org/), asked in parallel (any of them can be slow or down)
+  [Nominatim](https://nominatim.org/) (town districts; at most one request a second),
+  [Photon](https://photon.komoot.io/) by komoot (nearest village or town) and, only if Photon
+  doesn't answer, the [Overpass API](https://overpass-api.de/). Answers are cached.
 - Terrain horizon: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on the AWS Registry
   of Open Data (Mapzen/Tilezen), see their [data attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
 - Fallbacks: [Nominatim](https://nominatim.org/) (© OpenStreetMap contributors, ODbL),
