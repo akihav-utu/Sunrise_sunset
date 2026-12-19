@@ -14,6 +14,9 @@ An interactive single-page app that shows, for any place on Earth and any year:
 - **darkness for aurora watching**: hours of dark sky per night, with and without the Moon
 - **English, Finnish and Swedish** (EN · FI · SV, top right; English by default)
 - works **offline once loaded and can be installed as an app** on phones and computers
+- a **phone layout**: on narrow screens the charts are drawn at the screen's width, so their
+  text stays at about 11 px, with fewer labels; *Full chart ↔* shows every label and
+  scrolls sideways, and downloads always get the full chart
 - a **day length table**, a **daily CSV download** and a **Today** marker
 
 **Open the app:** https://akihav-utu.github.io/Sunrise_sunset/ (once GitHub Pages is enabled)
