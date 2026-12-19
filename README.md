@@ -46,10 +46,13 @@ or download `index.html` and open it in a browser.
   *Copy link* gives a link that opens exactly that view, for example
   [Kilpisjärvi 2026 over the real terrain](https://akihav-utu.github.io/Sunrise_sunset/#lat=69.0472&lon=20.7972&place=Kilpisj%C3%A4rvi&year=2026&tz=Europe%2FHelsinki&horizon=terrain).
   Link settings: `lat`, `lon`, `place`, `h` (height, m), `terrain` (°), `year`, `tz`,
-  `smooth` (days), `twilight=0`, `horizon=manual|terrain`, `eye` (m, for real terrain),
+  `smooth` (days), `twilight=0`, `horizon=flat|manual|terrain`, `h` and `terrain` (Manual only), `eye` (m, for real terrain),
   `dark=-6|-12|-18` and `lang=fi|sv`.
 - Download the chart as SVG or PNG, or every day of the year as CSV (sunrise, sunset,
-  solar noon, day length and the three twilights, in local time). Resize the chart with the size slider and the panels
+  solar noon, day status such as polar night or midnight sun, day length and the three
+  twilights, in local time). The CSV has one header row and repeats the settings (place,
+  coordinates, time zone, horizon, heights, h0) as columns, so it opens directly in a
+  spreadsheet, R or pandas. Resize the chart with the size slider and the panels
   with the divider between them.
 
 ## Method

@@ -165,6 +165,9 @@
   .seg label:has(input:checked) { background: #e8eef8; border-color: #9fb3d6; }
   .seg input { margin: 0; }
   .err-text { color: #a12020; }
+  input.bad { border-color: #c62828 !important; background: #fdecea; outline-color: #c62828; }
+  #valmsg { color: #a12020; margin: 6px 0 0; }
+  body.invalid .area-polar, body.invalid .area-sun, body.invalid .area-dark, body.invalid .area-horizon { opacity: .35; pointer-events: none; }
   .linkbtn { border: 0; background: none; padding: 6px 0 0; color: #2b5c9e; font-size: 13px; cursor: pointer; text-align: left; white-space: normal; }
   .linkbtn:hover { background: none; text-decoration: underline; }
   table.acc { font-size: 12.5px; margin-bottom: 6px; } table.acc td, table.acc th { padding: 3px 6px; }
@@ -270,6 +273,7 @@
       </div>
     </div>
 
+    <p id="valmsg" class="small" role="alert" hidden></p>
     <div class="presets" id="presets"></div>
     <p id="status" class="small"></p>
     <p class="small attrib" data-i18n-html="attrib">Elevation, time zones and place search:
@@ -617,6 +621,9 @@ const I18N = {
     "saana_msg": "Saana: huippu 1029 m mpy, 556 m Kilpisjärven yläpuolella, joten korkeutena käytetään 556 m (Käsin-tila).",
     "Loading terrain…": "Ladataan maastoa…",
     "Loading elevation tiles {d}/{n}…": "Ladataan korkeusaineistoa {d}/{n}…",
+    "Check the highlighted values. Allowed:": "Tarkista korostetut arvot. Sallitut:",
+    "(whole years)": "(kokonaisina vuosina)",
+    "The results below are from the last valid values.": "Alla olevat tulokset ovat viimeisistä kelvollisista arvoista.",
     "Ground {g} m a.s.l. · eye {e} m above it · highest horizon {a}° toward {dir} ({az}°), {km} km away": "Maanpinta {g} m mpy · silmät {e} m sen yllä · korkein horisontti {a}° suunnassa {dir} ({az}°), {km} km päässä",
     " · {f} of {n} tiles missing": " · {f}/{n} karttaruutua puuttuu",
     "Couldn't compute the terrain horizon ({e}). Showing the flat horizon instead.": "Maaston horisonttia ei voitu laskea ({e}). Näytetään tasainen horisontti.",
@@ -771,6 +778,9 @@ const I18N = {
     "saana_msg": "Saana: toppen 1029 m ö.h., 556 m över Kilpisjärvi, så 556 m används som höjd (läget Manuell).",
     "Loading terrain…": "Laddar terräng…",
     "Loading elevation tiles {d}/{n}…": "Laddar höjddata {d}/{n}…",
+    "Check the highlighted values. Allowed:": "Kontrollera de markerade värdena. Tillåtet:",
+    "(whole years)": "(hela år)",
+    "The results below are from the last valid values.": "Resultaten nedan gäller de senaste giltiga värdena.",
     "Ground {g} m a.s.l. · eye {e} m above it · highest horizon {a}° toward {dir} ({az}°), {km} km away": "Mark {g} m ö.h. · ögon {e} m över den · högsta horisont {a}° mot {dir} ({az}°), {km} km bort",
     " · {f} of {n} tiles missing": " · {f} av {n} rutor saknas",
     "Couldn't compute the terrain horizon ({e}). Showing the flat horizon instead.": "Terränghorisonten kunde inte beräknas ({e}). Visar plan horisont i stället.",
@@ -892,6 +902,14 @@ function sunTimes(dayUTC, lat, lon, h0) {
   return { noon: dayUTC + noon * HOUR, rise: event(-1), set: event(+1) };
 }
 
+// The UTC day whose solar noon falls on local calendar date d (a UTC midnight
+// used as a date label). Usually d itself; one day earlier or later where the time
+// zone and the longitude lie on opposite sides of the date line (Samoa, Kiribati).
+function localDayUTC(d, lon, tz) {
+  const noon = d + (12 - lon / 15) * HOUR;
+  return d - Math.floor(((12 - lon / 15) * HOUR + tzOffsetMs(noon, tz)) / DAY) * DAY;
+}
+
 // Daily noon/midnight altitudes from Jul 1 (year-1) to Jun 30 (year+1)
 function dailyAltitudes(lat, lon, year) {
   const start = Date.UTC(year - 1, 6, 1), end = Date.UTC(year + 1, 5, 30);
@@ -1003,9 +1021,22 @@ const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
 let placeName = "Kilpisjärvi";
 
+// A status may be given as a function, so that it can be redrawn in another language
+let statusFn = null;
 function setStatus(msg, err = false) {
-  $("status").textContent = msg;
+  statusFn = typeof msg === "function" ? msg : null;
+  $("status").textContent = statusFn ? statusFn() : msg;
   $("status").className = "small" + (err ? " err" : "");
+}
+let terrStatusFn = null;
+function setTerrStatus(fn, err = false) {
+  terrStatusFn = fn;
+  $("terrstatus").textContent = fn();
+  $("terrstatus").className = "small" + (err ? " err-text" : "");
+}
+function retranslateStatus() {
+  if (statusFn) $("status").textContent = statusFn();
+  if (terrStatusFn) $("terrstatus").textContent = terrStatusFn();
 }
 
 // ============================================================
@@ -1017,9 +1048,11 @@ async function fetchJSON(url) {
   return r.json();
 }
 
+let lookupSeq = 0;
 async function lookup({ setHeight = true } = {}) {
-  const lat = +$("lat").value, lon = +$("lon").value;
-  setStatus(tt("Looking up elevation and time zone…"));
+  const lat = +$("lat").value, lon = +$("lon").value, req = ++lookupSeq;
+  const stale = () => req !== lookupSeq || +$("lat").value !== lat || +$("lon").value !== lon;
+  setStatus(() => tt("Looking up elevation and time zone…"));
   const errors = [];
   let elev = null, tz = null, source = null;
 
@@ -1045,18 +1078,19 @@ async function lookup({ setHeight = true } = {}) {
     } catch (e) { errors.push(e.message); }
   }
 
-  const parts = [];
-  if (elev !== null) {
-    const z = Math.round(elev);
-    if (setHeight) $("elev").value = Math.max(0, z);
-    parts.push(tt("Ground elevation {z} m a.s.l. ({src})", { z, src: source }) + (setHeight ? tt(", now used as the height.") : "."));
-  }
-  if (tz) { setTimeZone(tz); parts.push(tt("Time zone {tz}.", { tz })); }
+  if (stale()) return;                      // a newer point or request has taken over
+  const z = elev !== null ? Math.round(elev) : null;
+  if (z !== null && setHeight) $("elev").value = Math.max(0, z);
+  if (tz) setTimeZone(tz);
   if (elev !== null || tz) {
-    setStatus(parts.join(" ") + (elev !== null && elev > 50 && setHeight
-      ? " " + tt("In a valley, lower the height and enter the mountains as a terrain angle instead.") : ""));
+    setStatus(() => [
+      z !== null ? tt("Ground elevation {z} m a.s.l. ({src})", { z, src: source }) + (setHeight ? tt(", now used as the height.") : ".") : "",
+      tz ? tt("Time zone {tz}.", { tz }) : "",
+      z !== null && z > 50 && setHeight ? tt("In a valley, lower the height and enter the mountains as a terrain angle instead.") : ""
+    ].filter(Boolean).join(" "));
   } else {
-    setStatus(tt("Lookup failed ({e}). Type the height in and choose the time zone from the menu.", { e: errors.join("; ") }), true);
+    const e = errors.join("; ");
+    setStatus(() => tt("Lookup failed ({e}). Type the height in and choose the time zone from the menu.", { e }), true);
   }
   update();
 }
@@ -1064,9 +1098,37 @@ async function lookup({ setHeight = true } = {}) {
 // ============================================================
 // Update everything
 // ============================================================
+// ---- Input checks: nothing is calculated, drawn or put in a link from invalid values
+const LIMITS = { lat: [-90, 90], lon: [-180, 180], elev: [0, 9000], horizon: [-5, 15], year: [1900, 2100], eye: [0, 500] };
+function fieldOK(id) {
+  const el = $(id), raw = el.value.trim(), v = raw === "" ? NaN : Number(raw), [a, b] = LIMITS[id];
+  return isFinite(v) && v >= a && v <= b && (id !== "year" || Number.isInteger(v));
+}
+function checkInputs() {
+  const mode = hzMode();
+  const need = ["lat", "lon", "year"].concat(mode === "manual" ? ["elev", "horizon"] : mode === "dem" ? ["eye"] : []);
+  const bad = need.filter(id => !fieldOK(id));
+  Object.keys(LIMITS).forEach(id => {
+    const b = bad.includes(id);
+    $(id).classList.toggle("bad", b);
+    if (b) $(id).setAttribute("aria-invalid", "true"); else $(id).removeAttribute("aria-invalid");
+  });
+  document.body.classList.toggle("invalid", bad.length > 0);
+  const msg = $("valmsg");
+  msg.hidden = !bad.length;
+  if (bad.length) {
+    const fmt = v => String(v).replace("-", "−");
+    msg.textContent = tt("Check the highlighted values. Allowed:") + " " + bad.map(id => {
+      const lbl = (document.querySelector(`label[for="${id}"]`) || {}).textContent || id;
+      return `${lbl.replace(/\s*\(.*\)\s*$/, "")} ${fmt(LIMITS[id][0])}…${fmt(LIMITS[id][1])}` + (id === "year" ? " " + tt("(whole years)") : "");
+    }).join("; ") + ". " + tt("The results below are from the last valid values.");
+  }
+  return bad.length === 0;
+}
+
 function update() {
-  const lat = +$("lat").value, lon = +$("lon").value, year = Math.round(+$("year").value);
-  if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || !isFinite(year)) return;
+  if (!checkInputs()) return;
+  const lat = +$("lat").value, lon = +$("lon").value, year = +$("year").value;
   activeTable = sunTable(year);
   const mode = hzMode();
   // Flat: sea-level horizon. Manual: height and terrain angle. Real terrain: the
@@ -1384,7 +1446,7 @@ const periodLabel = (k, tz) => tt(({
 let terrTimer = null;
 function scheduleHorizon(force = false) {
   clearTimeout(terrTimer);
-  if (hzMode() !== "dem") return;
+  if (hzMode() !== "dem" || !fieldOK("lat") || !fieldOK("lon") || !fieldOK("eye")) return;
   terrTimer = setTimeout(() => runHorizon(force), 350);
 }
 async function runHorizon(force = false) {
@@ -1392,11 +1454,10 @@ async function runHorizon(force = false) {
   const key = terrainKey(lat, lon, eye);
   if (!force && terrain.key === key && terrain.profile) { update(); return; }
   const token = ++terrain.token;
-  $("terrstatus").className = "small";
-  $("terrstatus").textContent = tt("Loading terrain…");
+  setTerrStatus(() => tt("Loading terrain…"));
   try {
     const r = await computeHorizon(lat, lon, eye, (d, n) => {
-      if (token === terrain.token) $("terrstatus").textContent = tt("Loading elevation tiles {d}/{n}…", { d, n });
+      if (token === terrain.token) setTerrStatus(() => tt("Loading elevation tiles {d}/{n}…", { d, n }));
     });
     if (token !== terrain.token) return;
     Object.assign(terrain, { profile: r.profile, dist: r.dist, ground: r.ground, eye, key });
@@ -1404,13 +1465,12 @@ async function runHorizon(force = false) {
     let iMax = 0; r.profile.forEach((v, i) => { if (v > r.profile[iMax]) iMax = i; });
     const azMax = iMax * AZ_STEP;
     terrain.infoArgs = { g: Math.round(r.ground), e: eye, a: r.profile[iMax], az: azMax, km: r.dist[iMax] / 1000, f: r.failed, n: r.total };
-    terrain.info = terrainInfo();
-    $("terrstatus").textContent = terrain.info;
+    setTerrStatus(terrainInfo);
   } catch (e) {
     if (token !== terrain.token) return;
     terrain.profile = null; terrain.key = "";
-    $("terrstatus").className = "small err-text";
-    $("terrstatus").textContent = tt("Couldn't compute the terrain horizon ({e}). Showing the flat horizon instead.", { e: e.message });
+    const msg = e.message;
+    setTerrStatus(() => tt("Couldn't compute the terrain horizon ({e}). Showing the flat horizon instead.", { e: msg }), true);
   }
   update();
 }
@@ -1487,19 +1547,20 @@ function computeSunYear(lat, lon, year, h0, tz, smooth, ty = null) {
   const start = Date.UTC(year, 0, 1) - pad * DAY, end = Date.UTC(year, 11, 31) + pad * DAY;
   const rows = [];
   for (let d = start; d <= end; d += DAY) {
-    const st = sunTimes(d, lat, lon, h0);
+    const dU = localDayUTC(d, lon, tz);
+    const st = sunTimes(dU, lat, lon, h0);
     let rise = st.rise, set = st.set;
     if (!isFinite(rise) || !isFinite(set)) { rise = NaN; set = NaN; }   // no lone points
     let flatRise = rise, flatSet = set;
     if (ty) {                         // real terrain: first and last direct sun
-      const tr = ty.map.get(d);
+      const tr = ty.map.get(dU);
       rise = tr ? tr.riseUTC : NaN; set = tr ? tr.setUTC : NaN;
       if (!isFinite(rise) || !isFinite(set)) { rise = NaN; set = NaN; }
     }
     const off = tzOffsetMs(st.noon, tz);
     // Hours after local midnight of this date: >24 = after midnight, <0 = day before
     const clock = t => isFinite(t) ? (t + tzOffsetMs(t, tz) - d) / HOUR : NaN;
-    rows.push({ d, rise: clock(rise), set: clock(set), noon: clock(st.noon),
+    rows.push({ d, dU, rise: clock(rise), set: clock(set), noon: clock(st.noon),
                 flatRise: ty ? clock(flatRise) : NaN, flatSet: ty ? clock(flatSet) : NaN,
                 riseUTC: rise, setUTC: set, off });
   }
@@ -1653,7 +1714,7 @@ function drawSunChart(lat, lon, year, h0, periods, ty = null) {
     const paths = ["", "", "", "", ""];
     const step = 3 / 60, sphi = Math.sin(lat * RAD), cphi = Math.cos(lat * RAD);
     sun.forEach(r => {
-      const c = sunCoords((r.d - J2000) / DAY + 0.5 - lon / 360);
+      const c = sunCoords((r.dU - J2000) / DAY + 0.5 - lon / 360);
       const sd = Math.sin(c.dec * RAD), cd = Math.cos(c.dec * RAD);
       const noonUTC = 12 - lon / 15 - c.eqt, offH = r.off / HOUR;
       const x = X(r.d), w = X(r.d + DAY) - x + 0.4;
@@ -1862,7 +1923,7 @@ function drawSunChart(lat, lon, year, h0, periods, ty = null) {
         const chg = len !== null && lenP !== null ? ` <span class="small">(${len >= lenP ? "+" : "−"}${nf(Math.abs(len - lenP), 1)} ${tt("min/day")})</span>` : "";
         return `<tr><td>${fmtDM(Date.UTC(year, i, 15))}</td><td>${txt}</td><td class="num">${len !== null ? fmtLen(len) + chg : ""}</td></tr>`;
       }).join(""));
-  lastCsvRows = { sun, year, tz, lat, lon, ty };
+  lastCsvRows = { sun, year, tz, lat, lon, ty, h0 };
 
   lastSvg3 = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">` +
     `<text x="${m.l}" y="0" font-size="1" fill="none"> </text>` + s + `</svg>`;
@@ -1942,7 +2003,7 @@ function hoverChart(ev) {
   const clockDate = r.d + dayShift * DAY, clockH = yH - dayShift * 24;
 
   // Sun's altitude at that moment
-  const c = sunCoords((r.d - J2000) / DAY + 0.5 - st.lon / 360);
+  const c = sunCoords((r.dU - J2000) / DAY + 0.5 - st.lon / 360);
   const noonUTC = 12 - st.lon / 15 - c.eqt, offH = r.off / HOUR;
   const alt = Math.asin(Math.sin(st.lat * RAD) * Math.sin(c.dec * RAD) +
     Math.cos(st.lat * RAD) * Math.cos(c.dec * RAD) * Math.cos((yH - offH - noonUTC) * 15 * RAD)) / RAD;
@@ -2040,7 +2101,7 @@ function drawMapSun(row = null, tCursor = null) {
     { color, weight, dashArray: dash, opacity, interactive: false, lineCap: "round" }).addTo(sunLayer);
   // Solstices, flat horizon
   [Date.UTC(year, 5, 21), Date.UTC(year, 11, 21)].forEach(d => {
-    const st = sunTimes(d, lat, lon, -0.833);
+    const st = sunTimes(localDayUTC(d, lon, tz), lat, lon, -0.833);
     if (isFinite(st.rise)) line(sunAltAzAt(st.rise, lat, lon)[1], "#B85C00", 2, "3 6", 0.7);
     if (isFinite(st.set)) line(sunAltAzAt(st.set, lat, lon)[1], "#2166AC", 2, "3 6", 0.7);
   });
@@ -2109,7 +2170,7 @@ function darkNights(lat, lon, year, thr, tz) {
   const mt = moonTable(lat, lon, year), rows = [], STEP = 10;      // minutes
   for (let d = Date.UTC(year, 0, 1); d <= Date.UTC(year, 11, 31); d += DAY) {
     // the night after date d: from local solar noon of d to that of d + 1
-    const t0 = d + (12 - lon / 15) * HOUR;
+    const t0 = localDayUTC(d, lon, tz) + (12 - lon / 15) * HOUR;
     let dark = 0, moonless = 0, first = null, last = null;
     for (let k = 0; k < 24 * 60 / STEP; k++) {
       const t = t0 + (k + 0.5) * STEP * 60000;
@@ -2118,7 +2179,7 @@ function darkNights(lat, lon, year, thr, tz) {
       if (first === null) first = t; last = t;
       if (moonAlt(mt, t, lat, lon) < -0.8) moonless += STEP / 60;
     }
-    const mid = d + DAY - (lon / 15) * HOUR;                         // ~ local solar midnight
+    const mid = t0 + 12 * HOUR;                                      // ~ local solar midnight
     const illum = Astronomy.Illumination(Astronomy.Body.Moon, Astronomy.MakeTime(new Date(mid))).phase_fraction;
     const phase = Astronomy.MoonPhase(Astronomy.MakeTime(new Date(mid)));
     rows.push({ d, dark, moonless, illum, phase, waxing: phase < 180, first, last });
@@ -2277,24 +2338,41 @@ function titledSvg() {
 // Daily table: local times; a time on the next or previous day carries its own date
 $("dlcsv").onclick = () => {
   const c = lastCsvRows; if (!c) return;
-  const { sun, year, tz, lat, lon, ty } = c;
+  const { sun, year, tz, lat, lon, ty, h0 } = c;
+  const mode = hzMode();
   const lt = t0 => { if (!isFinite(t0)) return ""; const d = new Date(t0 + tzOffsetMs(t0, tz)); return d.toISOString().slice(0, 16).replace("T", " "); };
-  const head = ["date", "sunrise", "sunset", "solar_noon", "day_length_min",
-                "civil_dawn", "civil_dusk", "nautical_dawn", "nautical_dusk", "astronomical_dawn", "astronomical_dusk"];
-  if (ty) head.splice(4, 0, "flat_sunrise", "flat_sunset");
+  const q = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+  // Plain table: one header row, the settings repeated as columns on every row
+  const head = ["date", "sunrise", "sunset", "solar_noon", "day_status", ty ? "first_to_last_direct_sun_min" : "day_length_min",
+                "civil_dawn", "civil_dusk", "nautical_dawn", "nautical_dusk", "astronomical_dawn", "astronomical_dusk",
+                "place", "latitude", "longitude", "time_zone", "horizon", "observer_height_m", "terrain_angle_deg", "eye_height_m", "h0_deg"];
+  if (ty) head.splice(4, 0, "flat_sunrise", "flat_sunset", "flat_day_status");
+  const meta = [placeName, lat.toFixed(4), lon.toFixed(4), tz, mode === "dem" ? "terrain" : mode,
+                mode === "manual" ? (+$("elev").value || 0) : "", mode === "manual" ? (+$("horizon").value || 0) : "",
+                mode === "dem" ? eyeHeight() : "", h0.toFixed(3)];
   const lines = [head.join(",")];
   sun.forEach(r => {
-    const tw = [-6, -12, -18].map(h => sunTimes(r.d, lat, lon, h));
-    const len = isFinite(r.riseUTC) && isFinite(r.setUTC) ? Math.round((r.setUTC - r.riseUTC) / 60000) : "";
-    const st = sunTimes(r.d, lat, lon, -0.833);
-    const row = [new Date(r.d).toISOString().slice(0, 10), lt(r.riseUTC), lt(r.setUTC), lt(st.noon), len];
-    if (ty) row.splice(4, 0, lt(isFinite(st.rise) && isFinite(st.set) ? st.rise : NaN), lt(isFinite(st.rise) && isFinite(st.set) ? st.set : NaN));
+    const st = sunTimes(r.dU, lat, lon, h0), tw = [-6, -12, -18].map(h => sunTimes(r.dU, lat, lon, h));
+    const both = isFinite(st.rise) && isFinite(st.set);
+    // flat horizon: polar night when the sun stays below h0 at noon, midnight sun when above it at midnight
+    const flatStatus = both ? "sunrise_and_sunset"
+      : sunAltAzAt(st.noon, lat, lon)[0] < h0 ? "polar_night"
+      : sunAltAzAt(st.noon + 12 * HOUR, lat, lon)[0] > h0 ? "midnight_sun" : "rise_or_set_only";
+    let status = flatStatus;
+    if (ty) {
+      const tr = ty.map.get(r.dU);
+      status = !tr ? "" : tr.noSun ? "no_direct_sun" : tr.midSun ? "sun_all_night"
+        : isFinite(r.riseUTC) && isFinite(r.setUTC) ? "direct_sun" : "rise_or_set_only";
+    }
+    const len = isFinite(r.riseUTC) && isFinite(r.setUTC) ? Math.round((r.setUTC - r.riseUTC) / 60000)
+      : ["polar_night", "no_direct_sun"].includes(status) ? 0 : ["midnight_sun", "sun_all_night"].includes(status) ? 1440 : "";
+    const row = [new Date(r.d).toISOString().slice(0, 10), lt(r.riseUTC), lt(r.setUTC), lt(st.noon), status, len];
+    if (ty) row.splice(4, 0, lt(both ? st.rise : NaN), lt(both ? st.set : NaN), flatStatus);
     tw.forEach(x => row.push(lt(x.rise), lt(x.set)));
-    lines.push(row.join(","));
+    lines.push(row.concat(meta).map(q).join(","));
   });
-  const meta = `# ${placeName}, ${lat.toFixed(4)}, ${lon.toFixed(4)}, time zone ${tz}, ${ty ? "real terrain horizon" : "horizon " + hzMode()}; ` +
-               `created with ${PUBLIC_URL}\n`;
-  download(new Blob([meta + lines.join("\n") + "\n"], { type: "text/csv" }), fileBase() + ".csv");
+  download(new Blob([lines.join("\n") + "\n"], { type: "text/csv" }),
+           fileBase() + "_" + (mode === "dem" ? "terrain" : mode) + ".csv");
 };
 $("dlsvg").onclick = () => download(new Blob([titledSvg()], { type: "image/svg+xml" }), fileBase() + ".svg");
 $("dlpng").onclick = () => {
@@ -2344,19 +2422,23 @@ PRESETS.forEach(([name, lat, lon, h, terr, tz]) => {
   b.onclick = () => {
     $("elev").value = h; $("horizon").value = terr; setTimeZone(tz);
     if (h > 0 && hzMode() === "flat") document.querySelector('input[name="hzmode"][value="manual"]').checked = true;
-    setStatus(name === "Saana summit"
-      ? tt("saana_msg") : "");
+    lookupSeq++;                             // ignore a lookup still running for the old point
+    setStatus(() => name === "Saana summit" ? tt("saana_msg") : "");
     setPoint(lat, lon, { pan: true, name: tt(name) });
   };
   $("presets").appendChild(b);
 });
 
-["lat", "lon"].forEach(id => $(id).addEventListener("change", () =>
-  setPoint(+$("lat").value, +$("lon").value, { pan: true })));
+["lat", "lon"].forEach(id => $(id).addEventListener("change", () => {
+  if (!fieldOK("lat") || !fieldOK("lon")) { update(); return; }
+  setPoint(+$("lat").value, +$("lon").value, { pan: true });
+  // typed coordinates: fetch the time zone too, as for a map click
+  if ($("auto").checked) lookup({ setHeight: hzMode() === "manual" });
+}));
 ["elev", "horizon", "year"].forEach(id => $(id).addEventListener("input", update));
 ["tz", "smooth", "twil"].forEach(id => $(id).addEventListener("change", update));
 document.querySelectorAll('input[name="hzmode"]').forEach(r => r.addEventListener("change", () => { update(); scheduleHorizon(); }));
-$("eye").addEventListener("input", () => scheduleHorizon());
+$("eye").addEventListener("input", () => { if (checkInputs()) scheduleHorizon(); });
 $("terrretry").onclick = () => runHorizon(true);
 $("terrhint").onclick = () => {
   document.querySelector('input[name="hzmode"][value="dem"]').checked = true;
@@ -2374,9 +2456,11 @@ $("csize").addEventListener("dblclick", () => setChartScale(100));
 $("lookup").onclick = () => lookup({ setHeight: true });
 
 // ---- Place search ----
+let searchSeq = 0;
 async function searchPlace() {
   const q = $("q").value.trim();
   if (!q) return;
+  const req = ++searchSeq;
   const res = $("qres");
   res.hidden = false; res.innerHTML = `<div class="small" style="padding:6px 8px">${tt("Searching…")}</div>`;
   let items = [], errors = [];
@@ -2397,6 +2481,7 @@ async function searchPlace() {
       });
     } catch (e) { errors.push(e.message); }
   }
+  if (req !== searchSeq) return;           // a newer search is under way
   if (!items.length) {
     res.innerHTML = `<div class="small" style="padding:6px 8px">${errors.length
       ? tt("Search failed ({e}).", { e: esc(errors.join("; ")) }) : tt("No places found for “{q}”.", { q: esc(q) })}</div>`;
@@ -2409,6 +2494,7 @@ async function searchPlace() {
 }
 
 function choosePlace(it) {
+  searchSeq++;                               // a slow search must not reopen the list
   $("qres").hidden = true;
   $("q").value = it.name;
   $("horizon").value = 0;
@@ -2416,11 +2502,11 @@ function choosePlace(it) {
   const auto = $("auto").checked && hzMode() === "manual";
   if (auto && isFinite(it.elevation)) {
     $("elev").value = Math.max(0, Math.round(it.elevation));
-    setStatus(tt("{name}: ground elevation {z} m a.s.l., now used as the height", { name: it.name, z: Math.round(it.elevation) }) +
+    setStatus(() => tt("{name}: ground elevation {z} m a.s.l., now used as the height", { name: it.name, z: Math.round(it.elevation) }) +
       (it.tz ? tt("; time zone {tz}.", { tz: it.tz }) : ".") +
       (it.elevation > 50 ? " " + tt("In a valley, lower the height and enter the mountains as a terrain angle instead.") : ""));
   } else {
-    setStatus(it.tz ? tt("{name}: time zone {tz}.", { name: it.name, tz: it.tz }) : "");
+    setStatus(() => it.tz ? tt("{name}: time zone {tz}.", { name: it.name, tz: it.tz }) : "");
   }
   setPoint(it.lat, it.lon, { pan: true, name: it.name });
   // Missing time zone or elevation (Nominatim results): look them up
@@ -2457,15 +2543,17 @@ function stateToHash() {
   p.set("lat", (+$("lat").value).toFixed(4));
   p.set("lon", (+$("lon").value).toFixed(4));
   if (placeName && !isCoordName(placeName)) p.set("place", placeName);
-  const H = +$("elev").value || 0, terr = +$("horizon").value || 0;
-  if (H) p.set("h", H);
-  if (terr) p.set("terrain", terr);
+  const mode = hzMode();
+  p.set("horizon", mode === "dem" ? "terrain" : mode);
+  if (mode === "manual") {
+    const H = +$("elev").value || 0, terr = +$("horizon").value || 0;
+    if (H) p.set("h", H);
+    if (terr) p.set("terrain", terr);
+  }
   p.set("year", Math.round(+$("year").value));
   p.set("tz", $("tz").value);
   if ($("smooth").value !== "7") p.set("smooth", $("smooth").value);
   if (!$("twil").checked) p.set("twilight", "0");
-  const mode = hzMode();
-  if (mode !== "flat") p.set("horizon", mode === "dem" ? "terrain" : "manual");
   if (mode === "dem" && eyeHeight() !== 2) p.set("eye", eyeHeight());
   if ($("darkth").value !== "-12") p.set("dark", $("darkth").value);
   if (LANG !== "en") p.set("lang", LANG);
@@ -2501,8 +2589,8 @@ function applyHash(hash = location.hash) {
   placeName = p.get("place") ||
     `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? "N" : "S"} ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? "E" : "W"}`;
   const H = parseFloat(p.get("h")), terr = parseFloat(p.get("terrain")), yr = parseInt(p.get("year"));
-  $("elev").value = isFinite(H) ? Math.max(0, H) : 0;
-  $("horizon").value = isFinite(terr) ? terr : 0;
+  $("elev").value = isFinite(H) ? Math.min(9000, Math.max(0, H)) : 0;
+  $("horizon").value = isFinite(terr) ? Math.min(15, Math.max(-5, terr)) : 0;
   if (isFinite(yr) && yr >= 1900 && yr <= 2100) $("year").value = yr;
   const tz = p.get("tz");
   if (tz && validZone(tz)) setTimeZone(tz);
@@ -2513,7 +2601,7 @@ function applyHash(hash = location.hash) {
              ((parseFloat(p.get("h")) || parseFloat(p.get("terrain"))) ? "manual" : "flat");
   document.querySelector(`input[name="hzmode"][value="${hm}"]`).checked = true;
   const eye = parseFloat(p.get("eye"));
-  $("eye").value = isFinite(eye) && eye >= 0 ? eye : 2;
+  $("eye").value = isFinite(eye) && eye >= 0 && eye <= 500 ? eye : 2;
   if (["en", "fi", "sv"].includes(p.get("lang"))) LANG = p.get("lang");
   const dk = p.get("dark");
   $("darkth").value = ["-6", "-12", "-18"].includes(dk) ? dk : "-12";
@@ -2526,6 +2614,7 @@ window.addEventListener("hashchange", () => {
 });
 
 $("copylink").onclick = async () => {
+  if (!checkInputs()) return;               // never share a link with invalid values
   const url = shareURL(), btn = $("copylink");
   let ok = false;
   try { await navigator.clipboard.writeText(url); ok = true; } catch (e) {
@@ -2536,7 +2625,7 @@ $("copylink").onclick = async () => {
   }
   btn.textContent = tt(ok ? "Link copied ✓" : "Copy failed");
   btn.classList.toggle("ok", ok);
-  if (!ok) setStatus(tt("Couldn't copy automatically. The link is: {url}", { url }), true);
+  if (!ok) setStatus(() => tt("Couldn't copy automatically. The link is: {url}", { url }), true);
   setTimeout(() => { btn.textContent = tt("Copy link"); btn.classList.remove("ok"); }, 1800);
 };
 if (navigator.share) {
@@ -2572,6 +2661,7 @@ function setLanguage(lang) {
   const pr = PRESETS.find(p => [p[0], I18N.fi[p[0]], I18N.sv[p[0]]].includes(placeName));
   if (pr) placeName = tt(pr[0]);
   applyStatic();
+  retranslateStatus();
   update();
 }
 document.querySelectorAll(".langs button").forEach(b => b.onclick = () => setLanguage(b.dataset.lang));
