@@ -1114,8 +1114,7 @@ async function fetchJSONTimeout(url, ms, opt = {}) {
   catch (e) { return null; } finally { clearTimeout(timer); }
 }
 async function lookupNearest(lat, lon) {
-  const req = ++nearSeq;
-  placeNear = null;
+  const req = ++nearSeq;               // (a new point has already cleared placeNear)
   // a hamlet only wins if it is much closer than a village or town
   const score = e => haversineKm(lat, lon, e.lat, e.lon) * (e.kind === "hamlet" ? 2 : 1);
   // inside: the town district the point lies in ("Vuosaari, Helsinki"), which beats
