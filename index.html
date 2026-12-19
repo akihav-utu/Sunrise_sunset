@@ -2869,6 +2869,8 @@ function setLanguage(lang) {
   applyStatic();
   retranslateStatus();
   update();
+  // a point's district or nearest place has its own name in each language (Vuosaari / Nordsjö)
+  if (isCoordName(placeName) && placeNear) lookupNearest(+$("lat").value, +$("lon").value);
 }
 document.querySelectorAll(".langs button").forEach(b => b.onclick = () => setLanguage(b.dataset.lang));
 captureEnglish();
