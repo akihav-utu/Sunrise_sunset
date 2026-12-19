@@ -1093,6 +1093,7 @@ const DIR_WORDS = {
   sv: ["norr", "nordost", "öster", "sydost", "söder", "sydväst", "väster", "nordväst"] };
 function nearText() {
   if (!placeNear) return "";
+  if (placeNear.inside) return placeNear.inside;
   const t = placeNear.tags, name = t["name:" + LANG] || t.name;
   if (placeNear.area) return tt("in {name}", { name });
   if (placeNear.km < 1.5) return tt("near {name}", { name });
@@ -1117,11 +1118,14 @@ async function lookupNearest(lat, lon) {
   placeNear = null;
   // a hamlet only wins if it is much closer than a village or town
   const score = e => haversineKm(lat, lon, e.lat, e.lon) * (e.kind === "hamlet" ? 2 : 1);
-  let best = null, area = null;
+  // inside: the town district the point lies in ("Vuosaari, Helsinki"), which beats
+  // a distance to the nearest place; area: a municipality, the last resort
+  let best = null, area = null, inside = null;
   const show = () => {
     if (req !== nearSeq) return;
-    const next = best ? { tags: { name: best.name }, km: haversineKm(best.lat, best.lon, lat, lon), az: bearingDeg(best.lat, best.lon, lat, lon) }
-                      : area ? { tags: { name: area }, area: true } : null;
+    const next = inside ? { inside }
+      : best ? { tags: { name: best.name }, km: haversineKm(best.lat, best.lon, lat, lon), az: bearingDeg(best.lat, best.lon, lat, lon) }
+      : area ? { tags: { name: area }, area: true } : null;
     if (next && JSON.stringify(next) !== JSON.stringify(placeNear)) { placeNear = next; update(); }
   };
   const add = list => { list.forEach(e => { if (e.name && PLACE_KINDS.includes(e.kind) && (!best || score(e) < score(best))) best = e; }); show(); };
@@ -1132,11 +1136,16 @@ async function lookupNearest(lat, lon) {
       method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: "data=" + encodeURIComponent(`[out:json][timeout:18];node(around:30000,${lat},${lon})[place~"^(city|town|village|hamlet)$"][name];out body;`) })
     .then(j => add(((j && j.elements) || []).map(e => ({ name: e.tags["name:" + LANG] || e.tags.name, kind: e.tags.place, lat: e.lat, lon: e.lon }))));
-  const nominatim = () => fetchJSONTimeout(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=10&accept-language=${LANG}`, 8000)
+  // Nominatim at district level (zoom 14): in towns it names the suburb or quarter
+  // the point is in; in the countryside it only knows the village or municipality area
+  const nominatim = () => fetchJSONTimeout(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=14&accept-language=${LANG}`, 8000)
     .then(j => {
       if (!j || !j.name) return;
-      if (PLACE_KINDS.includes(j.addresstype)) add([{ name: j.name, kind: j.addresstype, lat: +j.lat, lon: +j.lon }]);
-      else { area = j.name; show(); }                // a municipality: "in Tana"
+      const a = j.address || {}, district = a.suburb || a.quarter || a.neighbourhood, town = a.city || a.town;
+      if (district && ["suburb", "quarter", "neighbourhood", "city_district"].includes(j.addresstype) || (district && town)) {
+        inside = town && town !== district ? `${district}, ${town}` : district; show();
+      } else { area = j.name; show(); }   // countryside: only the municipality ("in Tana"); its
+                                           // "town" point is the municipal centre, often far away
     });
   await Promise.all([photon("village", 60, 3), photon("town", 150, 2), photon("hamlet", 30, 3), photon("city", 250, 2), overpass(), nominatim()]);
 }

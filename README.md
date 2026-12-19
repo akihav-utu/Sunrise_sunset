@@ -7,7 +7,8 @@ An interactive single-page app that shows, for any place on Earth and any year:
   and clock changes marked on the chart
 - **civil, nautical and astronomical twilight** as shaded zones
 - **polar night and midnight sun** periods, with their start and end dates
-- any point on the map: its title names the **nearest place**, e.g. "69.97°N 26.84°E (10 km NW of Utsjoki)"
+- any point on the map: its title names the **nearest place**, e.g. "69.97°N 26.84°E (10 km NW of Utsjoki)",
+  or in a town the district it lies in, e.g. "60.21°N 25.15°E (Vuosaari, Helsinki)"
 - the effect of the **observer's height** (horizon dip) and of **mountains on the horizon**
 - the **real horizon traced from elevation data**: first and last direct sun, and the
   days the sun stays behind the fells or above them all night
