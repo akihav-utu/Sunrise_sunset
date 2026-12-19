@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sunrise & Sunset: regression tests</title>
+<style>
+  body { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1f2328; margin: 24px; max-width: 1100px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  #banner { padding: 10px 14px; border-radius: 6px; margin: 14px 0; font-weight: 600; background: #eef1f4; }
+  #banner.pass { background: #e4f4e8; color: #1d6b34; }
+  #banner.fail { background: #fdecea; color: #a12020; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid #e3e6ea; vertical-align: top; }
+  th { background: #f5f6f8; }
+  td.r { font-weight: 700; white-space: nowrap; }
+  td.r.ok { color: #1d6b34; } td.r.bad { color: #a12020; }
+  tr.group td { background: #f5f6f8; font-weight: 700; padding-top: 10px; }
+  .small { color: #5f6670; font-size: 12px; }
+  iframe { position: absolute; left: -3000px; top: 0; width: 1400px; height: 1000px; border: 0; }
+</style>
+</head>
+<body>
+<h1>Sunrise & Sunset: regression tests</h1>
+<p class="small">Runs the app's own calculations in a hidden copy of <a href="./">the app</a> and checks them against
+US Naval Observatory times, Astronomy Engine's own rise/set search, known polar periods and a few edge cases
+(date line, leap year, clock changes, terrain intervals, links and input checks). Nothing here needs the network
+except the libraries the app loads.</p>
+<div id="banner">Running…</div>
+<table><thead><tr><th>Test</th><th>Result</th><th>Details</th></tr></thead><tbody id="out"></tbody></table>
+<iframe id="app" src="index.html" title="App under test"></iframe>
+
+<script id="suite" type="text/plain">
+(function () {
+  const R = window.__R = [];
+  const ok = (group, name, pass, detail = "") => R.push({ group, name, pass: !!pass, detail: String(detail) });
+  const keepTable = activeTable;
+  const toMin = s => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+  const localHM = (t, tz) => new Date(t + tzOffsetMs(t, tz)).toISOString().slice(11, 16);
+  const roundMin = (t, tz) => localHM(Math.round(t / 60000) * 60000, tz);
+  const inYear = (days, y) => days.filter(d => d.t >= Date.UTC(y, 0, 1) && d.t <= Date.UTC(y, 11, 31));
+  const PLACES = {
+    Helsinki: [60.1699, 24.9384, "Europe/Helsinki"], Kilpisjärvi: [69.0472, 20.7972, "Europe/Helsinki"],
+    Utsjoki: [69.9069, 27.0236, "Europe/Helsinki"], Nuorgam: [70.0806, 27.875, "Europe/Helsinki"],
+    Tromsø: [69.6489, 18.9551, "Europe/Oslo"], Longyearbyen: [78.2233, 15.6469, "Arctic/Longyearbyen"],
+    McMurdo: [-77.846, 166.676, "Antarctica/McMurdo"] };
+
+  // ---- 1. US Naval Observatory reference times (rounded to the minute)
+  activeTable = sunTable(2026);
+  USNO_REF.forEach(([n, lat, lon, y, mo, da, r, tr, s]) => {
+    const tz = PLACES[n][2], x = sunTimes(Date.UTC(y, mo, da), lat, lon, -0.833);
+    const got = [x.rise, x.noon, x.set].map(t => roundMin(t, tz)), want = [r, tr, s];
+    const worst = Math.max(...got.map((g, i) => Math.abs(toMin(g) - toMin(want[i]))));
+    ok("USNO reference", `${n} ${y}-${String(mo + 1).padStart(2, "0")}-${String(da).padStart(2, "0")}`, worst <= 1,
+       `app ${got.join(" · ")} / USNO ${want.join(" · ")}`);
+  });
+
+  // ---- 2. Astronomy Engine's own sunrise/sunset search, every 3rd day of 2026
+  if (HAS_AE) {
+    Object.entries(PLACES).forEach(([n, [lat, lon]]) => {
+      const obs = new Astronomy.Observer(lat, lon, 0);
+      // On grazing days (day length within an hour of 0 or 24 h) the sun crosses the horizon
+      // so slowly that a hundredth of a degree moves the time by a minute: allow 2 min there.
+      let worst = 0, worstG = 0, cmp = 0, mism = [];
+      for (let d = Date.UTC(2026, 0, 1); d <= Date.UTC(2026, 11, 31); d += 3 * DAY) {
+        const x = sunTimes(d, lat, lon, -0.833);
+        const ae = (dir, from) => { const e = Astronomy.SearchRiseSet(Astronomy.Body.Sun, obs, dir, new Date(from), 0.5); return e ? e.date.getTime() : NaN; };
+        const aeR = ae(+1, x.noon - 12 * HOUR), aeS = ae(-1, x.noon);
+        const len = (x.set - x.rise) / HOUR, grazing = !(len > 1 && len < 23);
+        [[x.rise, aeR], [x.set, aeS]].forEach(([a, b]) => {
+          if (isFinite(a) && isFinite(b)) {
+            const e = Math.abs(a - b) / 60000; cmp++;
+            if (grazing) worstG = Math.max(worstG, e); else worst = Math.max(worst, e);
+          }
+          else if (isFinite(a) !== isFinite(b)) mism.push(new Date(d).toISOString().slice(5, 10));
+        });
+      }
+      ok("Astronomy Engine search", n, worst <= 1 && worstG <= 2 && mism.length <= 2,
+         `${cmp} events, largest difference ${(worst * 60).toFixed(0)} s` + (worstG ? `, ${(worstG * 60).toFixed(0)} s on grazing days` : "") + (mism.length ? `; an event on one side only: ${mism.join(", ")} (grazing days)` : ""));
+    });
+  } else ok("Astronomy Engine search", "library loaded", false, "Astronomy Engine didn't load");
+
+  // ---- 3. Polar periods: the period table and the daily times must agree
+  Object.entries(PLACES).forEach(([n, [lat, lon, tz]]) => {
+    const h0 = -0.833, pp = polarPeriods(lat, lon, 2026, h0), sy = computeSunYear(lat, lon, 2026, h0, tz, 7);
+    const byT = new Map(pp.days.map(d => [d.t, d.status]));
+    const bad = sy.sun.filter(r => {
+      const st = byT.get(r.d), R = isFinite(r.rise), S = isFinite(r.set);
+      return st === "normal" ? !(R && S) : st === "lone" ? R === S : (R || S);
+    });
+    ok("Polar consistency", n, bad.length === 0, bad.length ? `${bad.length} days disagree, first ${new Date(bad[0].d).toISOString().slice(0, 10)}` : "every day agrees");
+  });
+  // known 2026 counts (polar night, midnight sun), flat horizon
+  const KNOWN = { Kilpisjärvi: [41, 63], Utsjoki: [51, 71], Nuorgam: [53, 73], Tromsø: [48, 69], Longyearbyen: [111, 128], Helsinki: [0, 0], McMurdo: [116, 120] };
+  Object.entries(KNOWN).forEach(([n, [pn, ms]]) => {
+    const [lat, lon] = PLACES[n], y = inYear(polarPeriods(lat, lon, 2026, -0.833).days, 2026);
+    const a = y.filter(d => d.status === "night").length, b = y.filter(d => d.status === "sun").length;
+    ok("Polar day counts 2026", n, a === pn && b === ms, `polar night ${a} (expected ${pn}), midnight sun ${b} (expected ${ms})`);
+  });
+  { // Saana summit, 556 m above the lake
+    const y = inYear(polarPeriods(69.0436, 20.8561, 2026, thresholdAltitude(556, 0)).days, 2026);
+    const a = y.filter(d => d.status === "night").length, b = y.filter(d => d.status === "sun").length;
+    ok("Polar day counts 2026", "Saana summit, 556 m", a === 29 && b === 71, `polar night ${a} (expected 29), midnight sun ${b} (expected 71)`);
+  }
+  { // the day the midnight sun starts in Kilpisjärvi keeps its lone sunrise
+    const sy = computeSunYear(69.0472, 20.7972, 2026, -0.833, "Europe/Helsinki", 7);
+    const r = sy.sun.find(x => x.d === Date.UTC(2026, 4, 20));
+    ok("Lone events", "Kilpisjärvi 20 May: sunrise kept, no sunset", r && isFinite(r.rise) && !isFinite(r.set),
+       r ? `sunrise ${isFinite(r.rise) ? fmtHM(r.rise) : "–"}, sunset ${isFinite(r.set) ? fmtHM(r.set) : "–"}` : "row missing");
+  }
+
+  // ---- 4. Calendar edge cases
+  {
+    const sy = computeSunYear(-13.8333, -171.7667, 2026, -0.833, "Pacific/Apia", 7);
+    const r = sy.sun.find(x => x.d === Date.UTC(2026, 0, 15));
+    const off = sy.sun.filter(x => x.rise < 0 || x.rise > 24 || x.set < 0 || x.set > 24).length;
+    ok("Calendar", "Apia (date line): 15 Jan on the same local day", r.rise > 5.9 && r.rise < 6.4 && r.set > 18.8 && r.set < 19.3 && off === 0,
+       `sunrise ${fmtHM(r.rise)}, sunset ${fmtHM(r.set)}; days outside 0–24 h: ${off}`);
+    const k = computeSunYear(1.87, -157.43, 2026, -0.833, "Pacific/Kiritimati", 7).sun.filter(x => x.rise < 0 || x.set > 24).length;
+    ok("Calendar", "Kiritimati (UTC+14): every day on its local date", k === 0, `days outside 0–24 h: ${k}`);
+  }
+  activeTable = sunTable(2024);
+  ok("Calendar", "Leap year 2024 has 366 days", computeSunYear(60.1699, 24.9384, 2024, -0.833, "Europe/Helsinki", 7).sun.length === 366);
+  activeTable = sunTable(2026);
+  {
+    const dst = computeSunYear(60.1699, 24.9384, 2026, -0.833, "Europe/Helsinki", 7).dst.map(e => new Date(e.d).toISOString().slice(5, 10));
+    ok("Calendar", "Helsinki clock changes 2026", dst.join(",") === "03-29,10-25", dst.join(", "));
+  }
+
+  // ---- 5. Terrain intervals, with made-up horizons (no elevation data needed)
+  {
+    const saved = terrain.profile, [lat, lon] = PLACES["Kilpisjärvi"];
+    const prof = f => { terrain.profile = new Float32Array(N_AZ).map((_, i) => f(i * AZ_STEP)); };
+    prof(() => 0);
+    const jun = terrainDay(Date.UTC(2026, 5, 21), lat, lon), dec = terrainDay(Date.UTC(2026, 11, 21), lat, lon);
+    ok("Terrain intervals", "level horizon: sun all day and night at midsummer", jun.midSun && jun.gaps === 0 && Math.round(jun.sunMin) === 1440, `direct sun ${Math.round(jun.sunMin)} min`);
+    ok("Terrain intervals", "level horizon: no sun at midwinter", dec.noSun && dec.sunMin === 0);
+    const mar = terrainDay(Date.UTC(2026, 2, 20), lat, lon), fl = sunTimes(Date.UTC(2026, 2, 20), lat, lon, -0.833);
+    const dr = Math.abs(mar.riseUTC - fl.rise) / 60000, ds = Math.abs(mar.setUTC - fl.set) / 60000;
+    ok("Terrain intervals", "level horizon: equinox matches the flat sunrise/sunset", dr < 2 && ds < 2, `differences ${dr.toFixed(1)} and ${ds.toFixed(1)} min`);
+    prof(az => az > 170 && az < 190 ? 50 : 0);        // a high, narrow peak due south (noon sun 44° at midsummer)
+    const j2 = terrainDay(Date.UTC(2026, 5, 21), lat, lon), m2 = terrainDay(Date.UTC(2026, 2, 20), lat, lon);
+    ok("Terrain intervals", "peak in the south: midsummer is not 'sun all night'", !j2.midSun && j2.gaps === 1 && j2.sunMin > 1300 && j2.sunMin < 1440,
+       `direct sun ${Math.round(j2.sunMin)} min, behind the peak ${j2.gaps}×`);
+    ok("Terrain intervals", "peak in the south: equinox sun hidden around noon", m2.gaps === 1 && m2.intervals.length === 2 &&
+       Math.abs((m2.setUTC - m2.riseUTC) / 60000 - m2.sunMin) > 60, `first to last ${Math.round((m2.setUTC - m2.riseUTC) / 60000)} min, direct sun ${Math.round(m2.sunMin)} min`);
+    prof(az => az > 60 && az < 120 ? 5 : 0);           // hills in the east
+    const m3 = terrainDay(Date.UTC(2026, 2, 20), lat, lon);
+    ok("Terrain intervals", "hills in the east delay the first sun", m3.riseUTC - fl.rise > 20 * 60000 && Math.abs(m3.setUTC - fl.set) < 2 * 60000,
+       `first sun ${Math.round((m3.riseUTC - fl.rise) / 60000)} min after the flat sunrise`);
+    terrain.profile = saved; terrain.yearCache.clear();
+  }
+
+  // ---- 6. Links and input checks
+  {
+    const keep = location.hash;
+    document.querySelector('input[name="hzmode"][value="flat"]').checked = true;
+    $("lat").value = "69.0436"; $("lon").value = "20.8561"; $("elev").value = "556";
+    const h = stateToHash();
+    document.querySelector('input[name="hzmode"][value="manual"]').checked = true;
+    applyHash(h);
+    ok("Links", "Flat with a leftover height stays Flat", hzMode() === "flat" && !/[&#]h=/.test(h), h);
+    applyHash("#lat=69.0436&lon=20.8561&h=556&year=2026");
+    ok("Links", "old link with a height opens in Manual", hzMode() === "manual");
+    applyHash("#lat=69.0436&lon=20.8561&horizon=terrain&year=2026");
+    ok("Links", "terrain link opens Real terrain", hzMode() === "dem");
+    ok("Links", "out-of-range coordinates are ignored", applyHash("#lat=95&lon=20") === false && applyHash("#lat=60&lon=181") === false);
+    document.querySelector('input[name="hzmode"][value="flat"]').checked = true;
+    const cases = [["year", ""], ["year", "1899"], ["year", "2026.5"], ["lat", ""], ["lat", "95"], ["lon", "181"], ["lon", "abc"]];
+    const fails = cases.filter(([id, v]) => { const old = $(id).value; $(id).value = v; const r = checkInputs(); $(id).value = old; return r; });
+    ok("Input checks", "invalid values are refused", fails.length === 0, fails.length ? "accepted: " + fails.map(c => c.join("=")).join(", ") : cases.map(c => `${c[0]}=“${c[1]}”`).join(", "));
+    $("year").value = "2026"; $("lat").value = "69.0472"; $("lon").value = "20.7972"; $("elev").value = "0";
+    ok("Input checks", "valid values pass", checkInputs());
+    history.replaceState(null, "", keep || "#");
+  }
+
+  activeTable = keepTable;
+  window.TEST_RESULTS = R;
+})();
+</script>
+
+<script>
+const frame = document.getElementById("app");
+function report(R) {
+  const out = document.getElementById("out"), esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  let html = "", g = "";
+  R.forEach(t => {
+    if (t.group !== g) { g = t.group; html += `<tr class="group"><td colspan="3">${esc(g)}</td></tr>`; }
+    html += `<tr><td>${esc(t.name)}</td><td class="r ${t.pass ? "ok" : "bad"}">${t.pass ? "pass" : "FAIL"}</td><td class="small">${esc(t.detail)}</td></tr>`;
+  });
+  out.innerHTML = html;
+  const nf = R.filter(t => !t.pass).length, b = document.getElementById("banner");
+  b.className = nf ? "fail" : "pass";
+  b.textContent = nf ? `${nf} of ${R.length} tests failed` : `All ${R.length} tests passed`;
+  window.TEST_RESULTS = R;
+}
+frame.addEventListener("load", () => {
+  const w = frame.contentWindow;
+  let tries = 0;
+  const go = () => {
+    let ready = false;
+    try { ready = typeof w.update === "function" && typeof w.checkInputs === "function" && w.document.readyState === "complete"; }
+    catch (e) {
+      document.getElementById("banner").textContent = "Can't reach the app frame (open this page from a web server, not as a local file).";
+      document.getElementById("banner").className = "fail"; return;
+    }
+    if (!ready && tries++ < 50) { setTimeout(go, 200); return; }
+    setTimeout(() => {
+      try {
+        const s = w.document.createElement("script");
+        s.textContent = "try {" + document.getElementById("suite").textContent +
+          "} catch (e) { (window.__R || []).push({ group: 'Suite', name: 'stopped with an error', pass: false, detail: e.message }); window.TEST_RESULTS = window.__R; }";
+        w.document.body.appendChild(s);
+        report(w.TEST_RESULTS || [{ group: "Suite", name: "ran", pass: false, detail: "no results" }]);
+      } catch (e) { report([{ group: "Suite", name: "error", pass: false, detail: e.message }]); }
+    }, 800);
+  };
+  go();
+});
+</script>
+</body>
+</html>

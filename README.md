@@ -61,19 +61,23 @@ or download `index.html` and open it in a browser.
   tested against NOVAS and JPL Horizons to within 1 arcminute), evaluated once a day and
   interpolated. Sunrise and sunset use the Sun's actual radius and parallax for the day.
   Over 2026 the times agree with Astronomy Engine's own rise/set search to a median of
-  about 1 second (worst case 0.5 min on days when the sun only grazes the horizon), and with
-  the US Naval Observatory to the minute. If Astronomy Engine can't be loaded, the page
+  about 1 second (worst case about 1.5 min, on a day when the sun only just dips below the
+  horizon), and with the US Naval Observatory to the minute. If Astronomy Engine can't be loaded, the page
   falls back to the low-precision *Astronomical Almanac* formulas (about 0.1 min typical,
   a few minutes on grazing days; solstices off by up to ~15 min).
 - Sunrise and sunset: the sun's centre at altitude
   `h0 = −0.833° − 2.076°·√H/60 + terrain`, where −0.833° covers refraction and the solar
   radius, and the √H term is the dip of the horizon from H metres up.
-- Polar night: the sun's altitude at solar noon stays below h0.
-  Midnight sun: its altitude at solar midnight stays above h0.
+- Polar night and midnight sun: the days with neither a sunrise nor a sunset, from the same
+  calculation as the times, so the period table and the chart always agree. A day with a
+  sunrise but no sunset (or the reverse) at the edge of such a period is kept and shown.
 - Real terrain: elevation tiles (Terrarium, AWS Terrain Tiles) at three resolutions out
   to 150 km; the horizon angle is traced every 0.5° of azimuth, allowing for the Earth's
   curvature and terrestrial refraction (k = 0.13). The sun counts as visible when its upper
-  edge, raised by atmospheric refraction, clears that horizon.
+  edge, raised by atmospheric refraction, clears that horizon. Each day is scanned in
+  2-minute steps and every stretch of direct sun is kept: the app reports the first and last
+  direct sun, the total time of direct sun, how many times a peak hides it in between, and
+  counts "sun all night" only when the sun is never behind the terrain all day.
 - Moon: topocentric position from Astronomy Engine every hour, interpolated; it counts as
   up above −0.8°. Its phase is the illuminated fraction at local solar midnight.
 - Twilight: civil 0 to −6°, nautical −6 to −12°, astronomical −12 to −18° (standard limits,
@@ -96,6 +100,16 @@ and horizon are used* in the app.
 | Utsjoki, 20 Jan | 11:13 · 12:23 · 13:33 | 11:13:12 · 12:22:53 · 13:33:26 |
 | Tromsø, 10 May | 02:25 · 12:41 · 23:02 | 02:25:20 · 12:40:33 · 23:02:00 |
 | Longyearbyen, 10 Apr | 03:49 · 12:59 · 22:17 | 03:48:52 · 12:58:41 · 22:16:55 |
+
+### Regression tests
+
+[`tests.html`](https://akihav-utu.github.io/Sunrise_sunset/tests.html) runs the app's own
+calculations in the browser and checks them: USNO reference times, Astronomy Engine's
+rise/set search for seven places over 2026 (within 1 min, 2 min on grazing days), the
+period table against the daily times, known polar-period lengths, days with a lone sunrise
+or sunset, the date line (Apia, Kiritimati), leap years, clock changes, terrain intervals
+with made-up horizons, links and input checks. Open it after changing the code; it needs a
+web server (GitHub Pages, or `python3 -m http.server`), not a local file.
 
 ## Offline and installing
 

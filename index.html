@@ -291,7 +291,7 @@
       <p data-i18n-html="det3">−0.833° covers standard refraction and the sun's radius. The √H term is the dip of the sea-level horizon seen from H metres up, with refraction included. It's right when the land toward the sun lies about H metres below you, for example on a coast or on a fell top above lowland. In a valley, set H to 0 (or your height above the valley floor) and enter the mountains as a positive terrain angle.</p>
       <p data-i18n-html="det4">"Look up" gets the <em>ground elevation above sea level</em> and the time zone from Open-Meteo (Copernicus DEM). If that fails, it tries OpenTopoData and then Open-Elevation for the elevation. Ground elevation equals your height above the horizon only when the surroundings are near sea level, so check the number.</p>
       <p data-i18n-html="det5">Twilight zones: civil twilight while the sun's centre is between h0 and −6°, nautical between −6° and −12°, astronomical between −12° and −18°, night below −18°. These limits are the standard ones and don't depend on the height or terrain settings.</p>
-      <p data-i18n-html="det6">Polar night: the sun's altitude at solar noon stays below h0. Midnight sun: its altitude at solar midnight stays above h0. Sunrise and sunset use the same h0. Solar positions come from <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a> (VSOP87 theory, tested against NOVAS and JPL Horizons to within 1 arcminute). If it can't be loaded, the page falls back to the low-precision Astronomical Almanac formulas. Real sunrise and sunset can still differ by a minute or more, because refraction near the horizon varies with the weather, especially at high latitudes.</p>
+      <p data-i18n-html="det6">Polar night and midnight sun are the days with neither a sunrise nor a sunset, found by the same calculation as the times, so the period table and the chart always agree. On the first or last day of such a period there can be a sunrise without a sunset, or the reverse; those days are shown on their own. <a href="tests.html">Regression tests</a> check all this against the US Naval Observatory and Astronomy Engine. Solar positions come from <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noopener">Astronomy Engine</a> (VSOP87 theory, tested against NOVAS and JPL Horizons to within 1 arcminute). If it can't be loaded, the page falls back to the low-precision Astronomical Almanac formulas. Real sunrise and sunset can still differ by a minute or more, because refraction near the horizon varies with the weather, especially at high latitudes.</p>
       <p id="ephem" class="small"></p>
       <p><b data-i18n="acc_title">Compared with the US Naval Observatory</b> <span class="small" data-i18n="acc_note">(USNO times are rounded to the minute; the app's are computed live in your browser, flat horizon)</span></p>
       <table class="acc"><thead><tr><th data-i18n="Place and date">Place and date</th><th data-i18n="USNO">USNO</th><th data-i18n="This app">This app</th></tr></thead><tbody id="acctable"></tbody></table>
@@ -621,6 +621,14 @@ const I18N = {
     "saana_msg": "Saana: huippu 1029 m mpy, 556 m Kilpisjärven yläpuolella, joten korkeutena käytetään 556 m (Käsin-tila).",
     "Loading terrain…": "Ladataan maastoa…",
     "Loading elevation tiles {d}/{n}…": "Ladataan korkeusaineistoa {d}/{n}…",
+    "sun still up at solar midnight": "aurinko yhä ylhäällä aurinkokeskiyöllä",
+    "sun already up at solar midnight": "aurinko jo ylhäällä aurinkokeskiyöllä",
+    "no sunset this day": "ei auringonlaskua tänä päivänä",
+    "no sunrise this day": "ei auringonnousua tänä päivänä",
+    "Direct sun": "Suoraa aurinkoa",
+    "behind the terrain {n}× in between": "välillä {n}× maaston takana",
+    "First and last direct sun, and its total (15th of each month)": "Ensimmäinen ja viimeinen suora aurinko sekä sen kesto yhteensä (kunkin kuun 15. päivä)",
+    "days with only a sunrise or only a sunset": "päivää, joilla on vain auringonnousu tai vain -lasku",
     "Check the highlighted values. Allowed:": "Tarkista korostetut arvot. Sallitut:",
     "(whole years)": "(kokonaisina vuosina)",
     "The results below are from the last valid values.": "Alla olevat tulokset ovat viimeisistä kelvollisista arvoista.",
@@ -778,6 +786,14 @@ const I18N = {
     "saana_msg": "Saana: toppen 1029 m ö.h., 556 m över Kilpisjärvi, så 556 m används som höjd (läget Manuell).",
     "Loading terrain…": "Laddar terräng…",
     "Loading elevation tiles {d}/{n}…": "Laddar höjddata {d}/{n}…",
+    "sun still up at solar midnight": "solen är fortfarande uppe vid solmidnatt",
+    "sun already up at solar midnight": "solen är redan uppe vid solmidnatt",
+    "no sunset this day": "ingen solnedgång denna dag",
+    "no sunrise this day": "ingen soluppgång denna dag",
+    "Direct sun": "Direkt sol",
+    "behind the terrain {n}× in between": "bakom terrängen {n}× däremellan",
+    "First and last direct sun, and its total (15th of each month)": "Första och sista direkta sol samt total tid (den 15:e varje månad)",
+    "days with only a sunrise or only a sunset": "dagar med bara soluppgång eller bara solnedgång",
     "Check the highlighted values. Allowed:": "Kontrollera de markerade värdena. Tillåtet:",
     "(whole years)": "(hela år)",
     "The results below are from the last valid values.": "Resultaten nedan gäller de senaste giltiga värdena.",
@@ -795,8 +811,8 @@ const I18N = {
 };
 I18N.en.saana_msg = "Saana: summit 1029 m a.s.l., 556 m above Lake Kilpisjärvi, so 556 m is used as the height above the horizon (Manual mode).";
 
-Object.assign(I18N.fi, {"days_word": "päivää", "det1": "Aurinko on noussut, kun sen yläreuna saavuttaa näennäisen horisontin. Auringon keskipisteen rajakorkeus on", "det2": "<code>h0 = −0,833° − 2,076°·√H / 60 + maasto</code>", "det3": "−0,833° sisältää tavanomaisen valon taittumisen ja auringon säteen. √H-termi on merenpinnan horisontin painuma H metrin korkeudelta katsottuna, taittuminen mukaan lukien. Se pätee, kun maa auringon suunnassa on noin H metriä alempana, esimerkiksi rannikolla tai tunturin laella alangon yllä. Laaksossa aseta H nollaksi (tai korkeudeksesi laakson pohjasta) ja anna vuoret positiivisena maaston kulmana.", "det4": "”Hae” hakee <em>maanpinnan korkeuden merenpinnasta</em> ja aikavyöhykkeen Open-Meteosta (Copernicus DEM). Jos se ei onnistu, korkeutta haetaan OpenTopoDatasta ja sitten Open-Elevationista. Maanpinnan korkeus on sama kuin korkeutesi horisontin yläpuolella vain, jos ympäristö on lähellä merenpinnan tasoa, joten tarkista luku.", "det5": "Hämärävyöhykkeet: porvarillinen hämärä, kun auringon keskipiste on h0:n ja −6°:n välillä, nauttinen −6°:n ja −12°:n välillä, tähtitieteellinen −12°:n ja −18°:n välillä, yö alle −18°. Rajat ovat vakiintuneet eivätkä riipu korkeus- tai maastoasetuksista.", "det6": "Kaamos: auringon korkeus keskipäivällä jää alle h0:n. Yötön yö: sen korkeus keskiyöllä pysyy yli h0:n. Auringonnousu ja -lasku käyttävät samaa h0:aa. Auringon paikat lasketaan <a href=\"https://github.com/cosinekitty/astronomy\" target=\"_blank\" rel=\"noopener\">Astronomy Engine</a> -kirjastolla (VSOP87-teoria, testattu NOVAS- ja JPL Horizons -tietoja vasten 1 kaariminuutin tarkkuudella). Jos sitä ei saada ladattua, sivu käyttää karkeampia Astronomical Almanac -kaavoja. Todellinen nousu ja lasku voivat silti poiketa minuutin tai enemmän, koska valon taittuminen horisontin lähellä vaihtelee sään mukaan, varsinkin korkeilla leveysasteilla.", "attrib": "Korkeus, aikavyöhykkeet ja paikkahaku: <a href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener\">Open-Meteo.com</a> (<a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>), korkeus Copernicus DEM GLO-90 -mallista · maaston horisontti <a href=\"https://registry.opendata.aws/terrain-tiles/\" target=\"_blank\" rel=\"noopener\">Terrain Tiles</a> -aineistosta · paikannimet <a href=\"https://www.geonames.org/\" target=\"_blank\" rel=\"noopener\">GeoNames</a>-palvelusta. <a href=\"#credits\">Kaikki lähteet</a>", "disclaimer": "Tulokset ovat likimääräisiä, eikä niille anneta takuuta. Ne eivät sovellu navigointiin eivätkä turvallisuuskriittiseen käyttöön."});
-Object.assign(I18N.sv, {"days_word": "dagar", "det1": "Solen räknas som uppe när dess övre kant når den skenbara horisonten. Gränshöjden för solens mittpunkt är", "det2": "<code>h0 = −0,833° − 2,076°·√H / 60 + terräng</code>", "det3": "−0,833° täcker normal ljusbrytning och solens radie. √H-termen är hur mycket havshorisonten sänks sett från H meters höjd, ljusbrytning inräknad. Den stämmer när marken mot solen ligger ungefär H meter under dig, till exempel vid kusten eller på en fjälltopp ovanför lågland. I en dal: sätt H till 0 (eller din höjd över dalbotten) och ange bergen som en positiv terrängvinkel.", "det4": "”Hämta” hämtar <em>markens höjd över havet</em> och tidszonen från Open-Meteo (Copernicus DEM). Om det misslyckas provas OpenTopoData och sedan Open-Elevation för höjden. Markhöjden är lika med din höjd över horisonten bara när omgivningen ligger nära havsytan, så kontrollera värdet.", "det5": "Skymningszoner: borgerlig skymning när solens mittpunkt är mellan h0 och −6°, nautisk mellan −6° och −12°, astronomisk mellan −12° och −18°, natt under −18°. Gränserna är de vedertagna och beror inte på höjd- eller terränginställningarna.", "det6": "Polarnatt: solens höjd vid sann middag stannar under h0. Midnattssol: dess höjd vid sann midnatt stannar över h0. Soluppgång och solnedgång använder samma h0. Solens läge beräknas med <a href=\"https://github.com/cosinekitty/astronomy\" target=\"_blank\" rel=\"noopener\">Astronomy Engine</a> (VSOP87-teori, testad mot NOVAS och JPL Horizons med 1 bågminuts noggrannhet). Om det inte går att ladda använder sidan de enklare formlerna från Astronomical Almanac. Verklig soluppgång och solnedgång kan ändå skilja sig en minut eller mer, eftersom ljusbrytningen nära horisonten varierar med vädret, särskilt på höga breddgrader.", "attrib": "Höjd, tidszoner och platssökning: <a href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener\">Open-Meteo.com</a> (<a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>), höjd från Copernicus DEM GLO-90 · terränghorisont från <a href=\"https://registry.opendata.aws/terrain-tiles/\" target=\"_blank\" rel=\"noopener\">Terrain Tiles</a> · ortnamn från <a href=\"https://www.geonames.org/\" target=\"_blank\" rel=\"noopener\">GeoNames</a>. <a href=\"#credits\">Alla källor</a>", "disclaimer": "Resultaten är ungefärliga och lämnas utan garanti. De är inte avsedda för navigering eller säkerhetskritisk användning."});
+Object.assign(I18N.fi, {"days_word": "päivää", "det1": "Aurinko on noussut, kun sen yläreuna saavuttaa näennäisen horisontin. Auringon keskipisteen rajakorkeus on", "det2": "<code>h0 = −0,833° − 2,076°·√H / 60 + maasto</code>", "det3": "−0,833° sisältää tavanomaisen valon taittumisen ja auringon säteen. √H-termi on merenpinnan horisontin painuma H metrin korkeudelta katsottuna, taittuminen mukaan lukien. Se pätee, kun maa auringon suunnassa on noin H metriä alempana, esimerkiksi rannikolla tai tunturin laella alangon yllä. Laaksossa aseta H nollaksi (tai korkeudeksesi laakson pohjasta) ja anna vuoret positiivisena maaston kulmana.", "det4": "”Hae” hakee <em>maanpinnan korkeuden merenpinnasta</em> ja aikavyöhykkeen Open-Meteosta (Copernicus DEM). Jos se ei onnistu, korkeutta haetaan OpenTopoDatasta ja sitten Open-Elevationista. Maanpinnan korkeus on sama kuin korkeutesi horisontin yläpuolella vain, jos ympäristö on lähellä merenpinnan tasoa, joten tarkista luku.", "det5": "Hämärävyöhykkeet: porvarillinen hämärä, kun auringon keskipiste on h0:n ja −6°:n välillä, nauttinen −6°:n ja −12°:n välillä, tähtitieteellinen −12°:n ja −18°:n välillä, yö alle −18°. Rajat ovat vakiintuneet eivätkä riipu korkeus- tai maastoasetuksista.", "det6": "Kaamos ja yötön yö ovat päiviä, joilla ei ole auringonnousua eikä -laskua. Ne lasketaan samalla tavalla kuin kellonajat, joten jaksotaulukko ja kaavio ovat aina yhtä mieltä. Tällaisen jakson ensimmäisenä tai viimeisenä päivänä voi olla nousu ilman laskua tai päinvastoin; nämä päivät näytetään erikseen. <a href=\"tests.html\">Regressiotestit</a> vertaavat tuloksia Yhdysvaltain laivaston observatorioon (USNO) ja Astronomy Engineen. Auringon paikat lasketaan <a href=\"https://github.com/cosinekitty/astronomy\" target=\"_blank\" rel=\"noopener\">Astronomy Engine</a> -kirjastolla (VSOP87-teoria, testattu NOVAS- ja JPL Horizons -tietoja vasten 1 kaariminuutin tarkkuudella). Jos sitä ei saada ladattua, sivu käyttää karkeampia Astronomical Almanac -kaavoja. Todellinen nousu ja lasku voivat silti poiketa minuutin tai enemmän, koska valon taittuminen horisontin lähellä vaihtelee sään mukaan, varsinkin korkeilla leveysasteilla.", "attrib": "Korkeus, aikavyöhykkeet ja paikkahaku: <a href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener\">Open-Meteo.com</a> (<a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>), korkeus Copernicus DEM GLO-90 -mallista · maaston horisontti <a href=\"https://registry.opendata.aws/terrain-tiles/\" target=\"_blank\" rel=\"noopener\">Terrain Tiles</a> -aineistosta · paikannimet <a href=\"https://www.geonames.org/\" target=\"_blank\" rel=\"noopener\">GeoNames</a>-palvelusta. <a href=\"#credits\">Kaikki lähteet</a>", "disclaimer": "Tulokset ovat likimääräisiä, eikä niille anneta takuuta. Ne eivät sovellu navigointiin eivätkä turvallisuuskriittiseen käyttöön."});
+Object.assign(I18N.sv, {"days_word": "dagar", "det1": "Solen räknas som uppe när dess övre kant når den skenbara horisonten. Gränshöjden för solens mittpunkt är", "det2": "<code>h0 = −0,833° − 2,076°·√H / 60 + terräng</code>", "det3": "−0,833° täcker normal ljusbrytning och solens radie. √H-termen är hur mycket havshorisonten sänks sett från H meters höjd, ljusbrytning inräknad. Den stämmer när marken mot solen ligger ungefär H meter under dig, till exempel vid kusten eller på en fjälltopp ovanför lågland. I en dal: sätt H till 0 (eller din höjd över dalbotten) och ange bergen som en positiv terrängvinkel.", "det4": "”Hämta” hämtar <em>markens höjd över havet</em> och tidszonen från Open-Meteo (Copernicus DEM). Om det misslyckas provas OpenTopoData och sedan Open-Elevation för höjden. Markhöjden är lika med din höjd över horisonten bara när omgivningen ligger nära havsytan, så kontrollera värdet.", "det5": "Skymningszoner: borgerlig skymning när solens mittpunkt är mellan h0 och −6°, nautisk mellan −6° och −12°, astronomisk mellan −12° och −18°, natt under −18°. Gränserna är de vedertagna och beror inte på höjd- eller terränginställningarna.", "det6": "Polarnatt och midnattssol är dagarna utan både soluppgång och solnedgång. De beräknas på samma sätt som tiderna, så periodtabellen och diagrammet stämmer alltid överens. Första eller sista dagen i en sådan period kan ha en soluppgång utan solnedgång eller tvärtom; de dagarna visas för sig. <a href=\"tests.html\">Regressionstester</a> jämför resultaten med US Naval Observatory och Astronomy Engine. Solens läge beräknas med <a href=\"https://github.com/cosinekitty/astronomy\" target=\"_blank\" rel=\"noopener\">Astronomy Engine</a> (VSOP87-teori, testad mot NOVAS och JPL Horizons med 1 bågminuts noggrannhet). Om det inte går att ladda använder sidan de enklare formlerna från Astronomical Almanac. Verklig soluppgång och solnedgång kan ändå skilja sig en minut eller mer, eftersom ljusbrytningen nära horisonten varierar med vädret, särskilt på höga breddgrader.", "attrib": "Höjd, tidszoner och platssökning: <a href=\"https://open-meteo.com/\" target=\"_blank\" rel=\"noopener\">Open-Meteo.com</a> (<a href=\"https://creativecommons.org/licenses/by/4.0/\" target=\"_blank\" rel=\"noopener\">CC BY 4.0</a>), höjd från Copernicus DEM GLO-90 · terränghorisont från <a href=\"https://registry.opendata.aws/terrain-tiles/\" target=\"_blank\" rel=\"noopener\">Terrain Tiles</a> · ortnamn från <a href=\"https://www.geonames.org/\" target=\"_blank\" rel=\"noopener\">GeoNames</a>. <a href=\"#credits\">Alla källor</a>", "disclaimer": "Resultaten är ungefärliga och lämnas utan garanti. De är inte avsedda för navigering eller säkerhetskritisk användning."});
 I18N.en.days_word = "days";
 function tt(key, vars) {
   let s = (I18N[LANG] && I18N[LANG][key]) || I18N.en[key] || key;
@@ -937,11 +953,23 @@ function runs(days, pred, type, year) {
   return res;
 }
 
+// What kind of day it is, decided by the same calculation as the sunrise and sunset
+// times, so the two can never disagree: "normal" (sunrise and sunset), "lone" (only
+// one of them), "night" (polar night) or "sun" (midnight sun).
+function dayStatus(dU, lat, lon, h0) {
+  const st = sunTimes(dU, lat, lon, h0), R = isFinite(st.rise), S = isFinite(st.set);
+  if (R && S) return { st, status: "normal" };
+  if (R || S) return { st, status: "lone" };
+  const c = sunCoords((st.noon - J2000) / DAY);
+  return { st, status: sunAltAzAt(st.noon, lat, lon)[0] < h0 + limbCorrection(c) ? "night" : "sun" };
+}
+
 function polarPeriods(lat, lon, year, h0) {
   const days = dailyAltitudes(lat, lon, year);
+  days.forEach(d => d.status = dayStatus(d.t, lat, lon, h0).status);
   const periods = [
-    ...runs(days, d => d.noon < h0, "Polar night", year),
-    ...runs(days, d => d.midnight > h0, "Midnight sun", year)
+    ...runs(days, d => d.status === "night", "Polar night", year),
+    ...runs(days, d => d.status === "sun", "Midnight sun", year)
   ].sort((a, b) => a.start - b.start);
   return { days, periods };
 }
@@ -1155,12 +1183,12 @@ function update() {
 
   const y0 = Date.UTC(year, 0, 1), y1 = Date.UTC(year, 11, 31);
   const inYear = days.filter(d => d.t >= y0 && d.t <= y1);
-  const nNight = inYear.filter(d => d.noon < h0).length;
-  const nSun = inYear.filter(d => d.midnight > h0).length;
+  const nOf = k => inYear.filter(d => d.status === k).length, nLone = nOf("lone");
   $("summary").innerHTML = `
-    <div class="stat"><b>${nNight}</b><span>${tt("days of polar night in {year}", { year })}</span></div>
-    <div class="stat"><b>${nSun}</b><span>${tt("days of midnight sun in {year}", { year })}</span></div>
-    <div class="stat"><b>${inYear.length - nNight - nSun}</b><span>${tt("days with sunrise and sunset")}</span></div>` +
+    <div class="stat"><b>${nOf("night")}</b><span>${tt("days of polar night in {year}", { year })}</span></div>
+    <div class="stat"><b>${nOf("sun")}</b><span>${tt("days of midnight sun in {year}", { year })}</span></div>
+    <div class="stat"><b>${nOf("normal")}</b><span>${tt("days with sunrise and sunset")}</span></div>` +
+    (nLone ? `<div class="stat"><b>${nLone}</b><span>${tt("days with only a sunrise or only a sunset")}</span></div>` : "") +
     (ty ? (() => {
       const tIn = ty.days.filter(d => d.t >= y0 && d.t <= y1);
       return `<div class="stat"><b>${tIn.filter(d => d.noSun).length}</b><span>${tt("days without direct sun over the terrain")}</span></div>
@@ -1394,27 +1422,38 @@ function sunAltAz(sphi, cphi, dec, Hdeg) {
 // > 0 when the sun's upper edge is above the terrain horizon
 const sunMargin = (alt, az) => alt + refractionDeg(alt) + 0.267 - horizonAt(az);
 
-// First and last direct sun of a day (window: solar midnight to solar midnight)
+// Direct sun over the terrain during one day (window: solar midnight to solar
+// midnight, 2-minute steps). Every stretch of visible sun is kept, so a peak that
+// hides the sun for a while is counted properly.
 function terrainDay(d, lat, lon) {
   const c = sunCoords((d - J2000) / DAY + 0.5 - lon / 360);
   const noonUTC = 12 - lon / 15 - c.eqt, sphi = Math.sin(lat * RAD), cphi = Math.cos(lat * RAD);
-  const N = 721, step = 24 / (N - 1);
+  const N = 721, step = 24 / (N - 1), t0 = noonUTC - 12;
   const margin = k => { const [alt, az] = sunAltAz(sphi, cphi, c.dec, (k * step - 12) * 15); return sunMargin(alt, az); };
-  let mp = margin(0), any = mp > 0, rise = NaN, set = NaN;
-  const startUp = mp > 0;
+  const ms = h => d + h * HOUR;
+  const intervals = [];               // [start, end] in UTC ms
+  let mp = margin(0), up = mp > 0, start = up ? t0 : NaN, allUp = up;
   for (let k = 1; k < N; k++) {
-    const mk = margin(k);
-    if (mk > 0) any = true;
-    const t = noonUTC - 12 + (k - 1 + (-mp) / (mk - mp)) * step;
-    if (mp <= 0 && mk > 0 && !isFinite(rise)) rise = t;
-    if (mp > 0 && mk <= 0) set = t;
+    const mk = margin(k), upk = mk > 0;
+    if (!upk) allUp = false;
+    if (upk !== up) {
+      const t = t0 + (k - 1 + (-mp) / (mk - mp)) * step;   // linear crossing
+      if (upk) start = t; else intervals.push([ms(start), ms(t)]);
+      up = upk;
+    }
     mp = mk;
   }
-  const endUp = mp > 0;
+  if (up) intervals.push([ms(start), ms(t0 + 24)]);
+  const startUp = margin(0) > 0, endUp = up;
+  const sunMin = intervals.reduce((a, [x, y]) => a + (y - x) / 60000, 0);
   return {
-    riseUTC: !startUp && isFinite(rise) ? d + rise * HOUR : NaN,
-    setUTC: !endUp && isFinite(set) ? d + set * HOUR : NaN,
-    noSun: !any, midSun: endUp
+    // first direct sun (if the sun is not already up at the start), last (if not still up at the end)
+    riseUTC: !startUp && intervals.length ? intervals[0][0] : NaN,
+    setUTC: !endUp && intervals.length ? intervals[intervals.length - 1][1] : NaN,
+    intervals, sunMin,
+    gaps: Math.max(0, intervals.length - 1),   // times the sun goes behind the terrain and comes back
+    noSun: intervals.length === 0,
+    midSun: allUp                     // visible for the whole 24 h, never behind the terrain
   };
 }
 
@@ -1549,18 +1588,20 @@ function computeSunYear(lat, lon, year, h0, tz, smooth, ty = null) {
   for (let d = start; d <= end; d += DAY) {
     const dU = localDayUTC(d, lon, tz);
     const st = sunTimes(dU, lat, lon, h0);
+    // A sunrise without a sunset (or the reverse) is kept: it happens on the days
+    // when polar night or midnight sun begins or ends.
     let rise = st.rise, set = st.set;
-    if (!isFinite(rise) || !isFinite(set)) { rise = NaN; set = NaN; }   // no lone points
-    let flatRise = rise, flatSet = set;
+    const flatRise = rise, flatSet = set;
+    let sunMin = isFinite(rise) && isFinite(set) ? (set - rise) / 60000 : NaN, gaps = 0;
     if (ty) {                         // real terrain: first and last direct sun
       const tr = ty.map.get(dU);
       rise = tr ? tr.riseUTC : NaN; set = tr ? tr.setUTC : NaN;
-      if (!isFinite(rise) || !isFinite(set)) { rise = NaN; set = NaN; }
+      sunMin = tr ? tr.sunMin : NaN; gaps = tr ? tr.gaps : 0;
     }
     const off = tzOffsetMs(st.noon, tz);
     // Hours after local midnight of this date: >24 = after midnight, <0 = day before
     const clock = t => isFinite(t) ? (t + tzOffsetMs(t, tz) - d) / HOUR : NaN;
-    rows.push({ d, dU, rise: clock(rise), set: clock(set), noon: clock(st.noon),
+    rows.push({ d, dU, sunMin, gaps, rise: clock(rise), set: clock(set), noon: clock(st.noon),
                 flatRise: ty ? clock(flatRise) : NaN, flatSet: ty ? clock(flatSet) : NaN,
                 riseUTC: rise, setUTC: set, off });
   }
@@ -1786,15 +1827,19 @@ function drawSunChart(lat, lon, year, h0, periods, ty = null) {
   // evening's sunset at the bottom. Clipped to the plot area.
   s += `<clipPath id="plotclip"><rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}"/></clipPath>`;
   const curve = (key, col, width, dash, shift = 0, rows = sun) => {
-    let d = "", pen = false, any = false;
-    rows.forEach(r => {
+    let d = "", pen = false, any = false, dots = "";
+    rows.forEach((r, i) => {
       const v = r[key] + shift;
       if (!isFinite(v)) { pen = false; return; }
       if (v > lo - 1 && v < hi + 1) any = true;
-      d += `${pen ? "L" : "M"}${X(r.d + DAY / 2).toFixed(1)},${Y(v).toFixed(1)}`; pen = true;
+      const x = X(r.d + DAY / 2), y = Y(v);
+      d += `${pen ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`; pen = true;
+      // a lone day (no neighbour on either side) would not show as a line: draw a dot
+      const fin = j => rows[j] && isFinite(rows[j][key]);
+      if (!fin(i - 1) && !fin(i + 1)) dots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(width * 0.9).toFixed(1)}" fill="${col}"/>`;
     });
     if (!any) return "";
-    return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${width}" ${dash ? `stroke-dasharray="${dash}"` : ""} stroke-linejoin="round" clip-path="url(#plotclip)"/>`;
+    return `<g clip-path="url(#plotclip)"><path d="${d}" fill="none" stroke="${col}" stroke-width="${width}" ${dash ? `stroke-dasharray="${dash}"` : ""} stroke-linejoin="round"/>${dots}</g>`;
   };
   const curveBoth = (key, col, width, dash, rows = sun) =>
     curve(key, col, width, dash, 0, rows) + curve(key, col, width, dash, key.toLowerCase().includes("rise") ? 24 : -24, rows);
@@ -1910,15 +1955,17 @@ function drawSunChart(lat, lon, year, h0, periods, ty = null) {
     tbl(tt("Fastest daily changes"), chRows || `<tr><td class="small" colspan="3">–</td></tr>`) +
     tbl(tt("Solstices and equinoxes (local time)"), seRows) +
     tbl(tt("Daylight saving transitions"), dsRows) +
-    tbl(ty ? tt("First and last direct sun (15th of each month)") : tt("Day length (15th of each month)"),
+    tbl(ty ? tt("First and last direct sun, and its total (15th of each month)") : tt("Day length (15th of each month)"),
       months().map((_, i) => {
         const r = sun.find(x => x.d === Date.UTC(year, i, 15)), p = sun.find(x => x.d === Date.UTC(year, i, 14));
         if (!r) return "";
-        const len = isFinite(r.rise) && isFinite(r.set) ? (r.set - r.rise) * 60 : null;
-        const lenP = p && isFinite(p.rise) && isFinite(p.set) ? (p.set - p.rise) * 60 : null;
+        // flat: sunrise to sunset; terrain: the total time of direct sun
+        const dl = x => !x ? null : ty ? (isFinite(x.sunMin) && x.sunMin > 0 && x.sunMin < 1440 && (isFinite(x.rise) || isFinite(x.set)) ? x.sunMin : null)
+                                       : (isFinite(x.rise) && isFinite(x.set) ? (x.set - x.rise) * 60 : null);
+        const len = dl(r), lenP = dl(p);
         const polar = periods.find(q => r.d >= q.start && r.d <= q.end);
-        const txt = len !== null
-          ? `${fmtHM(r.rise)} – ${fmtHM(r.set)}`
+        const txt = isFinite(r.rise) || isFinite(r.set)
+          ? `${isFinite(r.rise) ? fmtHM(r.rise) : "…"} – ${isFinite(r.set) ? fmtHM(r.set) : "…"}`
           : (polar ? periodLabel(polar.type, tz) : "–");
         const chg = len !== null && lenP !== null ? ` <span class="small">(${len >= lenP ? "+" : "−"}${nf(Math.abs(len - lenP), 1)} ${tt("min/day")})</span>` : "";
         return `<tr><td>${fmtDM(Date.UTC(year, i, 15))}</td><td>${txt}</td><td class="num">${len !== null ? fmtLen(len) + chg : ""}</td></tr>`;
@@ -1927,6 +1974,29 @@ function drawSunChart(lat, lon, year, h0, periods, ty = null) {
 
   lastSvg3 = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">` +
     `<text x="${m.l}" y="0" font-size="1" fill="none"> </text>` + s + `</svg>`;
+}
+
+// One day's sunrise/sunset summary for the tooltips. A day can have a sunrise
+// without a sunset (or the reverse) when polar night or midnight sun starts or ends.
+const POLAR_TEXT = { "Midnight sun": "Midnight sun: the sun doesn't set", "Polar night": "Polar night: the sun doesn't rise",
+                     "No direct sun": "No direct sun: it stays behind the terrain",
+                     "Sun all night": "The sun stays above the terrain all night" };
+function dayInfoHTML(r, polar, ty) {
+  const R = isFinite(r.rise), S = isFinite(r.set), k = t => `<span class="k">${tt(t)}</span>`;
+  let h;
+  if (R || S) {
+    h = (R ? `${k(ty ? "First sun" : "Sunrise")} ${fmtHM(r.rise)}` : "") + (R && S ? " &nbsp; " : "") +
+        (S ? `${k(ty ? "Last sun" : "Sunset")} ${fmtHM(r.set)}` : "");
+    if (!(R && S)) h += " · " + tt(ty ? (R ? "sun still up at solar midnight" : "sun already up at solar midnight")
+                                     : (R ? "no sunset this day" : "no sunrise this day"));
+  } else h = tt(polar ? POLAR_TEXT[polar.type] : "No sunrise or sunset");
+  if (ty) {
+    if (isFinite(r.sunMin) && r.sunMin > 0)
+      h += `<br>${k("Direct sun")} ${fmtLen(r.sunMin)}` + (r.gaps ? " · " + tt("behind the terrain {n}× in between", { n: r.gaps }) : "");
+    const fR = isFinite(r.flatRise), fS = isFinite(r.flatSet);
+    h += `<br>${k("Flat horizon")} ` + (fR || fS ? `${fR ? fmtHM(r.flatRise) : "…"} – ${fS ? fmtHM(r.flatSet) : "…"}` : "–");
+  } else if (R && S) h += `<br>${k("Day length")} ${fmtLen(Math.round((r.set - r.rise) * 60))}`;
+  return h;
 }
 
 // ---- Altitude chart hover: the day's highest and lowest sun; also drives the
@@ -1948,17 +2018,7 @@ function hoverAlt(ev) {
   const row = chart3State && chart3State.sun.find(r => r.d === d.t);
   const polar = (chart3State ? chart3State.periods : st.periods).find(q => d.t >= q.start && d.t <= q.end);
   const deg = v => `${v >= 0 ? "+" : "−"}${nf(Math.abs(v), 1)}°`;
-  let info;
-  if (row && isFinite(row.rise) && isFinite(row.set)) {
-    const len = Math.round((row.set - row.rise) * 60);
-    info = `<span class="k">${tt(chart3State.ty ? "First sun" : "Sunrise")}</span> ${fmtHM(row.rise)} &nbsp; ` +
-           `<span class="k">${tt(chart3State.ty ? "Last sun" : "Sunset")}</span> ${fmtHM(row.set)}<br>` +
-           (chart3State.ty ? "" : `<span class="k">${tt("Day length")}</span> ${fmtLen(len)}`);
-  } else {
-    info = tt(polar ? ({ "Midnight sun": "Midnight sun: the sun doesn't set", "Polar night": "Polar night: the sun doesn't rise",
-                         "No direct sun": "No direct sun: it stays behind the terrain",
-                         "Sun all night": "The sun stays above the terrain all night" })[polar.type] : "No sunrise or sunset");
-  }
+  const info = row ? dayInfoHTML(row, polar, chart3State.ty) : tt(polar ? POLAR_TEXT[polar.type] : "No sunrise or sunset");
   $("tip2").innerHTML = `<b>${WEEKDAY_NAMES[LANG][new Date(d.t).getUTCDay()]} ${fmtDate(d.t)}</b><br>` +
     `<span class="k">${tt("Highest, at solar noon")}</span> ${deg(d.noon)}<br>` +
     `<span class="k">${tt("Lowest, at solar midnight")}</span> ${deg(d.midnight)}<br>` + info;
@@ -2019,21 +2079,7 @@ function hoverChart(ev) {
 
   // That day's sunrise / sunset
   const polar = st.periods.find(q => r.d >= q.start && r.d <= q.end);
-  let dayInfo;
-  if (isFinite(r.rise) && isFinite(r.set)) {
-    const len = Math.round((r.set - r.rise) * 60);
-    dayInfo = st.ty
-      ? `<span class="k">${tt("First sun")}</span> ${fmtHM(r.rise)} &nbsp; <span class="k">${tt("Last sun")}</span> ${fmtHM(r.set)}<br>` +
-        `<span class="k">${tt("Flat horizon")}</span> ${fmtHM(r.flatRise)} – ${fmtHM(r.flatSet)}`
-      : `<span class="k">${tt("Sunrise")}</span> ${fmtHM(r.rise)} &nbsp; <span class="k">${tt("Sunset")}</span> ${fmtHM(r.set)}<br>` +
-        `<span class="k">${tt("Day length")}</span> ${Math.floor(len / 60)} h ${String(len % 60).padStart(2, "0")} min`;
-  } else {
-    dayInfo = tt(polar ? ({ "Midnight sun": "Midnight sun: the sun doesn't set",
-                         "Polar night": "Polar night: the sun doesn't rise",
-                         "No direct sun": "No direct sun: it stays behind the terrain",
-                         "Sun all night": "The sun stays above the terrain all night" })[polar.type]
-                    : "No sunrise or sunset");
-  }
+  const dayInfo = dayInfoHTML(r, polar, st.ty);
   const d = new Date(clockDate);
   const hm = fmtHM(clockH).replace(/ \(.*\)$/, "");
   $("tip3").innerHTML =
@@ -2346,28 +2392,25 @@ $("dlcsv").onclick = () => {
   const head = ["date", "sunrise", "sunset", "solar_noon", "day_status", ty ? "first_to_last_direct_sun_min" : "day_length_min",
                 "civil_dawn", "civil_dusk", "nautical_dawn", "nautical_dusk", "astronomical_dawn", "astronomical_dusk",
                 "place", "latitude", "longitude", "time_zone", "horizon", "observer_height_m", "terrain_angle_deg", "eye_height_m", "h0_deg"];
+  if (ty) head.splice(6, 0, "direct_sun_min", "times_behind_terrain");
   if (ty) head.splice(4, 0, "flat_sunrise", "flat_sunset", "flat_day_status");
   const meta = [placeName, lat.toFixed(4), lon.toFixed(4), tz, mode === "dem" ? "terrain" : mode,
                 mode === "manual" ? (+$("elev").value || 0) : "", mode === "manual" ? (+$("horizon").value || 0) : "",
                 mode === "dem" ? eyeHeight() : "", h0.toFixed(3)];
   const lines = [head.join(",")];
   sun.forEach(r => {
-    const st = sunTimes(r.dU, lat, lon, h0), tw = [-6, -12, -18].map(h => sunTimes(r.dU, lat, lon, h));
-    const both = isFinite(st.rise) && isFinite(st.set);
-    // flat horizon: polar night when the sun stays below h0 at noon, midnight sun when above it at midnight
-    const flatStatus = both ? "sunrise_and_sunset"
-      : sunAltAzAt(st.noon, lat, lon)[0] < h0 ? "polar_night"
-      : sunAltAzAt(st.noon + 12 * HOUR, lat, lon)[0] > h0 ? "midnight_sun" : "rise_or_set_only";
+    const { st, status: ds } = dayStatus(r.dU, lat, lon, h0), tw = [-6, -12, -18].map(h => sunTimes(r.dU, lat, lon, h));
+    const flatStatus = { normal: "sunrise_and_sunset", lone: "rise_or_set_only", night: "polar_night", sun: "midnight_sun" }[ds];
     let status = flatStatus;
     if (ty) {
       const tr = ty.map.get(r.dU);
-      status = !tr ? "" : tr.noSun ? "no_direct_sun" : tr.midSun ? "sun_all_night"
-        : isFinite(r.riseUTC) && isFinite(r.setUTC) ? "direct_sun" : "rise_or_set_only";
+      status = !tr ? "" : tr.noSun ? "no_direct_sun" : tr.midSun ? "sun_all_night" : "direct_sun_part_of_day";
     }
     const len = isFinite(r.riseUTC) && isFinite(r.setUTC) ? Math.round((r.setUTC - r.riseUTC) / 60000)
       : ["polar_night", "no_direct_sun"].includes(status) ? 0 : ["midnight_sun", "sun_all_night"].includes(status) ? 1440 : "";
     const row = [new Date(r.d).toISOString().slice(0, 10), lt(r.riseUTC), lt(r.setUTC), lt(st.noon), status, len];
-    if (ty) row.splice(4, 0, lt(both ? st.rise : NaN), lt(both ? st.set : NaN), flatStatus);
+    if (ty) row.push(isFinite(r.sunMin) ? Math.round(r.sunMin) : "", r.gaps || 0);
+    if (ty) row.splice(4, 0, lt(st.rise), lt(st.set), flatStatus);
     tw.forEach(x => row.push(lt(x.rise), lt(x.set)));
     lines.push(row.concat(meta).map(q).join(","));
   });
