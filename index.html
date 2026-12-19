@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sunrise, sunset, polar night and midnight sun</title>
+<meta name="description" content="Click anywhere on the map to see a whole year of sunrise, sunset and twilight, polar night and midnight sun, including the observer's height and mountains on the horizon.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sunrise and sunset">
+<meta property="og:title" content="Sunrise, sunset, polar night and midnight sun, anywhere on Earth">
+<meta property="og:description" content="Click anywhere on the map to see a whole year of sunrise, sunset and twilight, polar night and midnight sun, including the observer's height and mountains on the horizon. By Aki Havulinna and Claude.">
+<meta property="og:url" content="https://akihav-utu.github.io/Sunrise_sunset/">
+<meta property="og:image" content="https://akihav-utu.github.io/Sunrise_sunset/docs/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="Year chart of sunrise, sunset and twilight in Kilpisjärvi, with polar night and midnight sun">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://akihav-utu.github.io/Sunrise_sunset/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%236A80B0'/%3E%3Crect y='40' width='64' height='24' fill='%233B4A6B'/%3E%3Ccircle cx='32' cy='40' r='14' fill='%23E8A317'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
@@ -122,6 +135,9 @@
     width: min(100%, calc(clamp(340px, (100vh - 270px) * var(--scale), 1100px) * 980 / 640));
   }
   .sizer { display: flex; flex-direction: column; }
+  #lishare { align-self: center; margin-bottom: 7px; color: #0a66c2; text-decoration: none; font-weight: 600; }
+  #lishare:hover { text-decoration: underline; }
+  #copylink.ok { background: #e7f4ea; border-color: #9fd3ab; }
   .sizer input { width: 150px; margin: 6px 0 4px; }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 2px; font-size: 13px; color: var(--muted); }
   .legend i { display: inline-block; width: 22px; height: 0; border-top: 3px solid; vertical-align: 4px; margin-right: 6px; }
@@ -258,6 +274,9 @@
         <label class="small" style="display:flex;gap:6px;align-items:center;margin:0 0 7px">
           <input id="twil" type="checkbox" checked> Twilight zones
         </label>
+        <button id="copylink" title="Copy a link to exactly this view">Copy link</button>
+        <button id="sharebtn" hidden>Share…</button>
+        <a id="lishare" class="small" target="_blank" rel="noopener" title="Share the app on LinkedIn">LinkedIn</a>
         <button id="dlsvg">Download SVG</button>
         <button id="dlpng">Download PNG</button>
       </div>
@@ -565,6 +584,9 @@ function update() {
 
   // ---- Panel 3
   drawSunChart(lat, lon, year, h0, periods);
+
+  document.title = `Sunrise and sunset in ${placeName} ${year}`;
+  syncHash();
 }
 
 // ============================================================
@@ -1182,8 +1204,105 @@ function onPick(latlng) {
   if ($("auto").checked) lookup({ setHeight: true });
 }
 
+// ============================================================
+// Shareable links: the view is kept in the address (#lat=…&lon=…)
+// ============================================================
+const PUBLIC_URL = "https://akihav-utu.github.io/Sunrise_sunset/";
+const isCoordName = n => /°[NS] .*°[EW]$/.test(n);
+
+function stateToHash() {
+  const p = new URLSearchParams();
+  p.set("lat", (+$("lat").value).toFixed(4));
+  p.set("lon", (+$("lon").value).toFixed(4));
+  if (placeName && !isCoordName(placeName)) p.set("place", placeName);
+  const H = +$("elev").value || 0, terr = +$("horizon").value || 0;
+  if (H) p.set("h", H);
+  if (terr) p.set("terrain", terr);
+  p.set("year", Math.round(+$("year").value));
+  p.set("tz", $("tz").value);
+  if ($("smooth").value !== "7") p.set("smooth", $("smooth").value);
+  if (!$("twil").checked) p.set("twilight", "0");
+  return "#" + p.toString();
+}
+
+let hashTimer = null, lastHash = "";
+function syncHash() {
+  clearTimeout(hashTimer);
+  hashTimer = setTimeout(() => {
+    const h = stateToHash();
+    lastHash = h;
+    if (location.hash !== h) { try { history.replaceState(null, "", h); } catch (e) {} }
+    updateShareLinks();
+  }, 200);
+}
+
+function shareURL() {
+  // From a local file, hand out the public address instead
+  const base = location.protocol.startsWith("http") ? location.href.split("#")[0] : PUBLIC_URL;
+  return base + stateToHash();
+}
+function updateShareLinks() {
+  // LinkedIn reads the preview from the page itself, so share the app's main address
+  const base = location.protocol.startsWith("http") ? location.href.split("#")[0] : PUBLIC_URL;
+  $("lishare").href = "https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent(base);
+}
+
+function validZone(tz) {
+  try { new Intl.DateTimeFormat("en", { timeZone: tz }); return true; } catch (e) { return false; }
+}
+
+// Read the view from the address. Returns true if it held a location.
+function applyHash(hash = location.hash) {
+  const p = new URLSearchParams(hash.replace(/^#/, ""));
+  const lat = parseFloat(p.get("lat")), lon = parseFloat(p.get("lon"));
+  if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return false;
+  $("lat").value = lat.toFixed(4); $("lon").value = lon.toFixed(4);
+  placeName = p.get("place") ||
+    `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? "N" : "S"} ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? "E" : "W"}`;
+  const H = parseFloat(p.get("h")), terr = parseFloat(p.get("terrain")), yr = parseInt(p.get("year"));
+  $("elev").value = isFinite(H) ? Math.max(0, H) : 0;
+  $("horizon").value = isFinite(terr) ? terr : 0;
+  if (isFinite(yr) && yr >= 1900 && yr <= 2100) $("year").value = yr;
+  const tz = p.get("tz");
+  if (tz && validZone(tz)) setTimeZone(tz);
+  const sm = p.get("smooth");
+  $("smooth").value = sm && [...$("smooth").options].some(o => o.value === sm) ? sm : "7";
+  $("twil").checked = p.get("twilight") !== "0";
+  if (marker) { marker.setLatLng([lat, lon]); map.setView([lat, lon], Math.max(map.getZoom(), 6)); }
+  return true;
+}
+
+window.addEventListener("hashchange", () => {
+  if (location.hash !== lastHash && applyHash()) update();
+});
+
+$("copylink").onclick = async () => {
+  const url = shareURL(), btn = $("copylink");
+  let ok = false;
+  try { await navigator.clipboard.writeText(url); ok = true; } catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = url; document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand("copy"); } catch (e2) {}
+    ta.remove();
+  }
+  btn.textContent = ok ? "Link copied ✓" : "Copy failed";
+  btn.classList.toggle("ok", ok);
+  if (!ok) setStatus("Couldn't copy automatically. The link is: " + url, true);
+  setTimeout(() => { btn.textContent = "Copy link"; btn.classList.remove("ok"); }, 1800);
+};
+if (navigator.share) {
+  $("sharebtn").hidden = false;
+  $("sharebtn").onclick = () => navigator.share({
+    title: document.title, text: `Sunrise, sunset and twilight in ${placeName} through ${$("year").value}`, url: shareURL()
+  }).catch(() => {});
+}
+
+fillTimeZones("Europe/Helsinki");
+const openedFromLink = applyHash();
+
 if (window.L) {
-  map = L.map("map", { worldCopyJump: true }).setView([66, 22], 4);
+  map = L.map("map", { worldCopyJump: true }).setView(
+    openedFromLink ? [+$("lat").value, +$("lon").value] : [66, 22], openedFromLink ? 6 : 4);
   const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' });
   const topo = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
@@ -1252,7 +1371,6 @@ if (window.L) {
   window.addEventListener("resize", () => { const f = frac; setFrac(f, false); frac = f; });
 })();
 
-fillTimeZones("Europe/Helsinki");
 update();
 </script>
 </body>

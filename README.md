@@ -24,6 +24,11 @@ or download `index.html` and open it in a browser.
   positive *terrain horizon* angle instead.
 - Hover over the chart to read the date, clock time, twilight zone, sun altitude, and that
   day's sunrise, sunset and day length.
+- **Share a view:** the address always holds the current place and settings, so
+  *Copy link* gives a link that opens exactly that view, for example
+  [Kilpisjärvi 2026](https://akihav-utu.github.io/Sunrise_sunset/#lat=69.0600&lon=20.5489&place=Kilpisj%C3%A4rvi&year=2026&tz=Europe%2FHelsinki).
+  Link settings: `lat`, `lon`, `place`, `h` (height, m), `terrain` (°), `year`, `tz`,
+  `smooth` (days) and `twilight=0`.
 - Download the chart as SVG or PNG. Resize the chart with the size slider and the panels
   with the divider between them.
 
