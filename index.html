@@ -186,7 +186,10 @@
   .chip { display: inline-flex; align-items: center; gap: 6px; align-self: center; margin-bottom: 7px; padding: 3px 4px 3px 10px;
           border: 1px solid #c9b6dc; background: #f4eefa; border-radius: 14px; font-size: 13px; color: #4b2a66; }
   .chip button { border: 0; background: none; padding: 0 6px; font-size: 13px; color: #4b2a66; }
-  #chart { cursor: crosshair; touch-action: pan-y; }
+  /* touch: a sideways drag moves the crosshair, an up-down swipe still scrolls the page */
+  #chart, #chart3, #chart4 { cursor: crosshair; touch-action: pan-y; }
+  /* full chart on a phone: a sideways swipe scrolls the chart (the crosshair follows the finger) */
+  #chart3wrap.wide #chart3 { touch-action: pan-x pan-y; }
   #tip2, #tip3, #tip4 {
     position: absolute; pointer-events: none; z-index: 5; min-width: 190px;
     background: rgba(255,255,255,0.97); border: 1px solid var(--line); border-radius: 7px;
@@ -2160,6 +2163,13 @@ function leaveChart() {
   const c = $("cross3"); if (c) c.style.display = "none";
 }
 ["pointermove", "pointerdown"].forEach(e => $("chart3").addEventListener(e, hoverChart));
+// While a swipe scrolls the full chart sideways the browser stops sending pointer
+// events, but touch events keep coming: keep the crosshair under the finger.
+$("chart3").addEventListener("touchmove", e => {
+  if (!$("chart3wrap").classList.contains("wide") || e.touches.length !== 1) return;
+  const t = e.touches[0];
+  requestAnimationFrame(() => hoverChart({ clientX: t.clientX, clientY: t.clientY }));
+}, { passive: true });
 $("chart3").addEventListener("pointerleave", e => { if (e.pointerType !== "touch") leaveChart(); });
 
 // ============================================================
