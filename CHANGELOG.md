@@ -12,15 +12,19 @@
 - The sun's altitude chart shows the terrain horizon toward the noon and the midnight sun.
 
 ### Summits and ridges
-- Terrain closer than about 1.5 elevation-tile cells (≈100 m) is no longer taken as horizon:
-  the tiles don't resolve it, and on sharp summits (Everest) it showed up as phantom walls.
+- Terrain closer than about two elevation-tile cells (≈150 m) is no longer taken as horizon:
+  the tiles don't resolve it, and on sharp summits and crater rims (Everest, Kilimanjaro) it
+  showed up as phantom walls.
+- From high up the horizon is traced further, just beyond the sea-horizon distance and up to
+  400 km (coarser tiles far away). With the old 150 km limit the plains around Kilimanjaro
+  looked lower than they are, which made the terrain sunrise about a minute too early.
 - On a summit, the observer stands at least as high as the highest nearby tile cell.
 - New **Ground elevation** box for Real terrain: empty takes the height from the tiles; a known
   height (8849 m for Everest) can be entered. The Saana preset and peaks found by the place
   search fill it in. It is kept in shared links (`ground=`).
 
 ### Known limitation added
-- Refraction is that of sea-level air. On high mountains the thinner air bends sunlight less,
+- Refraction is that of sea-level air; the horizon trace ends at 400 km. On high mountains the thinner air bends sunlight less,
   which may move sunrise and sunset by roughly 1–3 minutes.
 
 ## 1.0.0 — 19 December 2026 (first release)

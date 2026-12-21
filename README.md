@@ -83,8 +83,9 @@ or download `index.html` and open it in a browser.
   2-minute steps and every stretch of direct sun is kept: the app reports the first and last
   direct sun, the total time of direct sun, how many times a peak hides it in between, and
   counts "sun all night" only when the sun is never behind the terrain all day.
-  Terrain closer than about 1.5 tile cells (≈100 m) is not resolved by the data and is
-  skipped; on a summit the observer stands at least as high as the highest nearby cell, and
+  Terrain closer than about two tile cells (≈150 m) is not resolved by the data and is
+  skipped; from high observers the horizon is traced beyond the sea-horizon distance, up to
+  400 km; on a summit the observer stands at least as high as the highest nearby cell, and
   a known ground elevation can be entered (e.g. 8849 m for Everest). A table compares the
   real terrain with a flat sea-level horizon and an open horizon at the observer's height.
   Limitation: refraction is that of sea-level air; on high mountains the thinner air bends
