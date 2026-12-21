@@ -142,6 +142,16 @@
   .stat { background: var(--bg); border-radius: 8px; padding: 8px 10px; }
   .stat b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
   .stat span { font-size: 12.5px; color: var(--muted); }
+  .statnote { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .statsmall { grid-column: 1 / -1; display: grid; grid-template-columns: inherit; gap: inherit; opacity: .8; }
+  .statsmall .stat b { font-size: 15px; }
+  tr.flatrow td { color: var(--muted); }
+  #hzcompare h3 { font-size: 14px; margin: 12px 0 4px; }
+  #hzcompare table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  #hzcompare th, #hzcompare td { text-align: left; padding: 4px 5px; border-bottom: 1px solid var(--line, #e3e6ea); vertical-align: top; }
+  #hzcompare td + td { white-space: nowrap; }
+  #hzcompare th { font-size: 12px; }
+  #hzcompare th:last-child, #hzcompare td:last-child { background: #f6f1e7; }
   svg text.halo-white { paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
   svg text.halo { paint-order: stroke; stroke: rgba(255,255,255,0.85); stroke-width: 3px; stroke-linejoin: round; fill: #3f4652; }
   svg text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
@@ -259,6 +269,12 @@
             <input id="eye" type="number" min="0" max="500" step="0.5" value="2" style="width:84px">
             <button id="terrretry" title="Load the elevation data and trace the horizon again" data-i18n="Recompute">Recompute</button>
           </div>
+          <div class="row" style="margin-top:6px">
+            <label for="ground" style="margin:0;white-space:nowrap" data-i18n="Ground elevation (m)">Ground elevation (m)</label>
+            <input id="ground" type="number" min="-500" max="9000" step="1" placeholder="auto" style="width:84px"
+                   title="Leave empty to take it from the elevation tiles. Enter a known height for a summit or ridge, which the tiles round off.">
+            <span class="small" data-i18n="empty = from the elevation tiles">empty = from the elevation tiles</span>
+          </div>
           <div id="terrstatus" class="small" style="margin-top:4px"></div>
         </div>
       </div>
@@ -333,6 +349,7 @@
       <svg id="chart" viewBox="0 0 380 240" width="100%" role="img" aria-label="Solar altitude chart"></svg>
       <div id="tip2" hidden></div>
     </div>
+    <div id="altnote" class="small" hidden data-i18n="altnote">Dotted lines: the real terrain horizon toward the noon sun (orange) and toward the midnight sun (blue). The sun clears the terrain where its curve is above that line.</div>
   </section>
 
   <!-- ======================= Horizon profile (real terrain) ======================= -->
@@ -348,6 +365,7 @@
       <span id="hzhover" hidden><i style="border-color:#B22222"></i><span id="hzhoverdate"></span></span>
     </div>
     <div class="small" data-i18n="hz_note">Sun paths include refraction. Hover over the sunrise/sunset chart or the sun's altitude chart to see that day's path.</div>
+    <div id="hzcompare" hidden></div>
   </section>
 
  </div>
@@ -439,7 +457,7 @@
   <!-- ======================= Credits ======================= -->
   <section class="card area-credits" id="credits">
     <h2 data-i18n="Credits and licences">Credits and licences</h2>
-    <p class="small"><b>Version 1.0</b>, first release, 19 December 2026 ·
+    <p class="small"><b>Version 1.1</b>, 21 December 2026 (first release 1.0: 19 December 2026) ·
       <a href="https://github.com/akihav-utu/Sunrise_sunset/blob/main/CHANGELOG.md" target="_blank" rel="noopener">changes</a> ·
       <a href="tests.html">regression tests</a></p>
     <p>© 2026 Aki Havulinna. Created by Aki Havulinna and Claude (Anthropic). Reviewed by ChatGPT (OpenAI). Code released under the <a href="https://github.com/akihav-utu/Sunrise_sunset/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a> · <a href="https://github.com/akihav-utu/Sunrise_sunset" target="_blank" rel="noopener">source on GitHub</a>.</p>
@@ -495,6 +513,7 @@
 let LANG = "en";
 const I18N = {
   en: {
+    hzcmp_note: "Flat, sea level: the almanac standard, as for a sea-level observer. Open horizon: the observer's height ({g} m ground + eye) with a sea-like horizon all round, as in Manual mode. Real terrain: first and last direct sun over the traced horizon, and the total time of direct sun.",
     header_sub: "Click the map or type coordinates. Observer height and the mountains on the horizon both change the dates.",
     auto_lbl: "When I click the map, look up the time zone, and in Manual mode use the ground elevation as the height",
     hz_note: "Sun paths include refraction. Hover over the sunrise/sunset chart or the sun's altitude chart to see that day's path.",
@@ -658,6 +677,25 @@ const I18N = {
     "Fit to screen": "Sovita näyttöön",
     "in {name}": "alueella {name}",
     "No time zone found here (open sea?); using nautical time {tz}.": "Aikavyöhykettä ei löytynyt (avomeri?); käytetään merenkulun aikaa {tz}.",
+    "Ground elevation (m)": "Maanpinnan korkeus (m)",
+    "empty = from the elevation tiles": "tyhjä = korkeusaineistosta",
+    " · entered elevation; the tiles give {t} m": " · syötetty korkeus; korkeusaineisto antaa {t} m",
+    " · raised to the highest nearby tile cell (the point itself gives {t} m)": " · nostettu lähimmän korkeimman ruudun tasolle (piste itse antaa {t} m)",
+    " · real terrain horizon first; the flat sea-level horizon for comparison": " · todellinen maastohorisontti ensin; tasainen merenpinnan horisontti vertailuksi",
+    "Flat sea-level horizon, for comparison:": "Tasainen merenpinnan horisontti vertailuksi:",
+    "(flat sea-level horizon)": "(tasainen merenpinnan horisontti)",
+    "altnote": "Pisteviivat: todellinen maastohorisontti keskipäivän auringon suunnassa (oranssi) ja keskiyön auringon suunnassa (sininen). Aurinko näkyy maaston yllä, kun sen käyrä on viivan yläpuolella.",
+    "Three horizons compared": "Kolme horisonttia rinnakkain",
+    "Flat, sea level": "Tasainen, merenpinta",
+    "Open horizon at {h} m": "Avoin horisontti {h} m:ssä",
+    "Real terrain": "Todellinen maasto",
+    "polar night": "kaamos",
+    "midnight sun": "yötön yö",
+    "no direct sun": "ei suoraa aurinkoa",
+    "sun all day and night": "aurinko koko vuorokauden",
+    "Polar night / no direct sun": "Kaamos / ei suoraa aurinkoa",
+    "Midnight sun / sun all night": "Yötön yö / aurinko koko yön",
+    hzcmp_note: "Tasainen, merenpinta: almanakkojen vakio, kuten merenpinnan tasolla olevalle havaitsijalle. Avoin horisontti: havaitsijan korkeus ({g} m maanpinta + silmä) ja joka suunnassa meren kaltainen horisontti, kuten Käsin-tilassa. Todellinen maasto: ensimmäinen ja viimeinen suora aurinko piirretyn horisontin yllä sekä suoran auringon kokonaisaika.",
     "near {name}": "lähellä paikkaa {name}",
     "{km} km {dir} of {name}": "{km} km {dir} paikasta {name}",
     "Check the highlighted values. Allowed:": "Tarkista korostetut arvot. Sallitut:",
@@ -830,6 +868,25 @@ const I18N = {
     "Fit to screen": "Anpassa till skärmen",
     "in {name}": "i {name}",
     "No time zone found here (open sea?); using nautical time {tz}.": "Ingen tidszon hittades här (öppet hav?); nautisk tid {tz} används.",
+    "Ground elevation (m)": "Markhöjd (m)",
+    "empty = from the elevation tiles": "tom = från höjddata",
+    " · entered elevation; the tiles give {t} m": " · angiven höjd; höjddata ger {t} m",
+    " · raised to the highest nearby tile cell (the point itself gives {t} m)": " · höjd till närmaste högsta ruta (punkten själv ger {t} m)",
+    " · real terrain horizon first; the flat sea-level horizon for comparison": " · verklig terränghorisont först; plan horisont vid havsytan som jämförelse",
+    "Flat sea-level horizon, for comparison:": "Plan horisont vid havsytan, som jämförelse:",
+    "(flat sea-level horizon)": "(plan horisont vid havsytan)",
+    "altnote": "Prickade linjer: den verkliga terränghorisonten mot middagssolen (orange) och mot midnattssolen (blå). Solen syns över terrängen där dess kurva ligger över linjen.",
+    "Three horizons compared": "Tre horisonter jämförda",
+    "Flat, sea level": "Plan, havsytan",
+    "Open horizon at {h} m": "Fri horisont på {h} m",
+    "Real terrain": "Verklig terräng",
+    "polar night": "polarnatt",
+    "midnight sun": "midnattssol",
+    "no direct sun": "ingen direkt sol",
+    "sun all day and night": "sol hela dygnet",
+    "Polar night / no direct sun": "Polarnatt / ingen direkt sol",
+    "Midnight sun / sun all night": "Midnattssol / sol hela natten",
+    hzcmp_note: "Plan, havsytan: almanackornas standard, som för en betraktare vid havsytan. Fri horisont: betraktarens höjd ({g} m mark + öga) med en havsliknande horisont runt om, som i läget Manuell. Verklig terräng: första och sista direkta sol över den beräknade horisonten, samt den totala tiden med direkt sol.",
     "near {name}": "nära {name}",
     "{km} km {dir} of {name}": "{km} km {dir} om {name}",
     "Check the highlighted values. Allowed:": "Kontrollera de markerade värdena. Tillåtet:",
@@ -1275,14 +1332,15 @@ async function lookup({ setHeight = true } = {}) {
 // Update everything
 // ============================================================
 // ---- Input checks: nothing is calculated, drawn or put in a link from invalid values
-const LIMITS = { lat: [-90, 90], lon: [-180, 180], elev: [0, 9000], horizon: [-5, 15], year: [1900, 2100], eye: [0, 500] };
+const LIMITS = { lat: [-90, 90], lon: [-180, 180], elev: [0, 9000], horizon: [-5, 15], year: [1900, 2100], eye: [0, 500], ground: [-500, 9000] };
 function fieldOK(id) {
   const el = $(id), raw = el.value.trim(), v = raw === "" ? NaN : Number(raw), [a, b] = LIMITS[id];
+  if (id === "ground" && raw === "") return true;        // empty: from the elevation tiles
   return isFinite(v) && v >= a && v <= b && (id !== "year" || Number.isInteger(v));
 }
 function checkInputs() {
   const mode = hzMode();
-  const need = ["lat", "lon", "year"].concat(mode === "manual" ? ["elev", "horizon"] : mode === "dem" ? ["eye"] : []);
+  const need = ["lat", "lon", "year"].concat(mode === "manual" ? ["elev", "horizon"] : mode === "dem" ? ["eye", "ground"] : []);
   const bad = need.filter(id => !fieldOK(id));
   Object.keys(LIMITS).forEach(id => {
     const b = bad.includes(id);
@@ -1328,25 +1386,30 @@ function update() {
     `${Math.abs(lat).toFixed(4)}°${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(4)}°${lon >= 0 ? "E" : "W"}` +
     (mode === "manual" ? tt(" · height {H} m · terrain {terr}° · threshold h0 = {h0}°", { H, terr: nf(terr, 1), h0: nf(h0, 3) })
      : mode === "flat" ? tt(" · flat sea-level horizon (h0 = {h0}°)", { h0: nf(h0, 3) })
-     : ty ? tt(" · real terrain horizon (rows marked “terrain”); astronomical periods for a flat horizon")
+     : ty ? tt(" · real terrain horizon first; the flat sea-level horizon for comparison")
           : tt(" · real terrain horizon: loading…"));
 
   const y0 = Date.UTC(year, 0, 1), y1 = Date.UTC(year, 11, 31);
   const inYear = days.filter(d => d.t >= y0 && d.t <= y1);
   const nOf = k => inYear.filter(d => d.status === k).length, nLone = nOf("lone");
-  $("summary").innerHTML = `
+  const flatStats = `
     <div class="stat"><b>${nOf("night")}</b><span>${tt("days of polar night in {year}", { year })}</span></div>
     <div class="stat"><b>${nOf("sun")}</b><span>${tt("days of midnight sun in {year}", { year })}</span></div>
     <div class="stat"><b>${nOf("normal")}</b><span>${tt("days with sunrise and sunset")}</span></div>` +
-    (nLone ? `<div class="stat"><b>${nLone}</b><span>${tt("days with only a sunrise or only a sunset")}</span></div>` : "") +
-    (ty ? (() => {
-      const tIn = ty.days.filter(d => d.t >= y0 && d.t <= y1);
-      return `<div class="stat"><b>${tIn.filter(d => d.noSun).length}</b><span>${tt("days without direct sun over the terrain")}</span></div>
-        <div class="stat"><b>${tIn.filter(d => d.midSun).length}</b><span>${tt("nights with the sun above the terrain")}</span></div>
-        <div class="stat"><b>${tIn.filter(d => !d.noSun && !d.midSun).length}</b><span>${tt("days with sun behind the terrain part of the day")}</span></div>`;
-    })() : "");
+    (nLone ? `<div class="stat"><b>${nLone}</b><span>${tt("days with only a sunrise or only a sunset")}</span></div>` : "");
+  if (ty) {
+    // Real terrain: its own results lead; the flat sea-level figures follow for comparison
+    const tIn = ty.days.filter(d => d.t >= y0 && d.t <= y1);
+    $("summary").innerHTML = `
+      <div class="stat"><b>${tIn.filter(d => d.noSun).length}</b><span>${tt("days without direct sun over the terrain")}</span></div>
+      <div class="stat"><b>${tIn.filter(d => d.midSun).length}</b><span>${tt("nights with the sun above the terrain")}</span></div>
+      <div class="stat"><b>${tIn.filter(d => !d.noSun && !d.midSun).length}</b><span>${tt("days with sun behind the terrain part of the day")}</span></div>
+      <div class="statnote">${tt("Flat sea-level horizon, for comparison:")}</div>
+      <div class="statsmall">${flatStats}</div>`;
+  } else $("summary").innerHTML = flatStats;
 
-  const allPeriods = periods.concat(tPeriods || []);
+  // Real terrain: its periods first, the flat ones marked as such
+  const allPeriods = (tPeriods || []).concat(periods.map(p => ty ? { ...p, flat: true } : p));
   $("tbody").innerHTML = allPeriods.length === 0
     ? `<tr><td colspan="4" class="small">${tt("The sun rises and sets every day at this location.")}</td></tr>`
     : allPeriods.map(p => {
@@ -1354,15 +1417,16 @@ function update() {
         const a = p.openStart ? tt("before {d}", { d: fmtDate(p.start) }) : fmtDate(p.start);
         const b = p.openEnd ? tt("after {d}", { d: fmtDate(p.end) }) : fmtDate(p.end);
         const n = (p.openStart || p.openEnd) ? "≥ " + p.days : p.days;
-        return `<tr><td><span class="swatch" style="background:${col}"></span>${tt(p.type === "No direct sun" ? "No direct sun (terrain)" : p.type === "Sun all night" ? "Sun all night (terrain)" : p.type)}</td>
+        return `<tr${p.flat ? ' class="flatrow"' : ""}><td><span class="swatch" style="background:${col}"></span>${tt(p.type === "No direct sun" ? "No direct sun (terrain)" : p.type === "Sun all night" ? "Sun all night (terrain)" : p.type)}${p.flat ? " " + tt("(flat sea-level horizon)") : ""}</td>
                 <td>${a}</td><td>${b}</td><td class="num">${n}</td></tr>`;
       }).join("");
 
-  drawAltitudeChart(inYear, periods, h0, year);
+  drawAltitudeChart(inYear, tPeriods || periods, h0, year, ty ? { lat } : null);
 
   // ---- Panel 3
   drawSunChart(lat, lon, year, h0, tPeriods || periods, ty);
   drawHorizonCard(year);
+  drawHorizonCompare(lat, lon, year, tzSel, ty, tPeriods, periods);
   drawDarkChart(lat, lon, year);
   drawMapSun();
 
@@ -1392,19 +1456,24 @@ function todayLine(X, yTop, yBot, year, tz, W, label = false) {
   return s;
 }
 let chart2State = null;
-function drawAltitudeChart(days, periods, h0, year) {
+// The sun's altitude whose upper edge, lifted by refraction, just reaches terrain angle a
+function terrainThreshold(a) { let h = a; for (let k = 0; k < 4; k++) h = a - 0.267 - refractionDeg(h); return h; }
+function drawAltitudeChart(days, periods, h0, year, terr = null) {
   // on a phone the drawing is about as wide as the screen, so its text isn't scaled down
   const W = Math.min(380, narrowWidth("chart2wrap") || 380), Hh = Math.round(W * 240 / 380), m = { l: 34, r: 24, t: 8, b: 22 };
   $("chart").setAttribute("viewBox", `0 0 ${W} ${Hh}`);
   const pw = W - m.l - m.r, ph = Hh - m.t - m.b;
   const y0 = Date.UTC(year, 0, 1), y1 = Date.UTC(year + 1, 0, 1);
-  const vals = days.flatMap(d => [d.noon, d.midnight]).concat([h0]);
+  // Real terrain: the horizon toward the noon sun (south in the north) and toward the midnight sun
+  const tNoon = terr ? terrainThreshold(horizonAt(terr.lat >= 0 ? 180 : 0)) : null;
+  const tMid = terr ? terrainThreshold(horizonAt(terr.lat >= 0 ? 0 : 180)) : null;
+  const vals = days.flatMap(d => [d.noon, d.midnight]).concat([h0], terr ? [tNoon, tMid] : []);
   const lo = Math.floor((Math.min(...vals) - 3) / 10) * 10, hi = Math.ceil((Math.max(...vals) + 3) / 10) * 10;
   const X = t => m.l + (t - y0) / (y1 - y0) * pw, Y = v => m.t + (hi - v) / (hi - lo) * ph;
   let s = "";
   periods.forEach(p => {
     const a = Math.max(p.start, y0), b = Math.min(p.end + DAY, y1);
-    s += `<rect x="${X(a)}" y="${m.t}" width="${X(b) - X(a)}" height="${ph}" fill="${p.type === "Polar night" ? "#3B4A6B" : "#E8A317"}" opacity="0.14"/>`;
+    s += `<rect x="${X(a)}" y="${m.t}" width="${X(b) - X(a)}" height="${ph}" fill="${isDarkPeriod(p.type) ? "#3B4A6B" : "#E8A317"}" opacity="0.14"/>`;
   });
   // Twilight bands (sun's altitude ranges); their names are drawn last, on top
   let bandText = "";
@@ -1427,6 +1496,11 @@ function drawAltitudeChart(days, periods, h0, year) {
   s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(h0)}" y2="${Y(h0)}" stroke="#777" stroke-dasharray="5 4"/>`;
   // h0 in the right margin, clear of the curves
   s += `<text x="${W - m.r + 3}" y="${Y(h0) + 3.5}" font-size="10" fill="#555">h0</text>`;
+  if (terr) {
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(tNoon)}" y2="${Y(tNoon)}" stroke="#B85C00" stroke-width="1.2" stroke-dasharray="2 3"/>`;
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(tMid)}" y2="${Y(tMid)}" stroke="#2166AC" stroke-width="1.2" stroke-dasharray="2 3"/>`;
+  }
+  $("altnote").hidden = !terr;
   const path = key => days.map((d, i) => `${i ? "L" : "M"}${X(d.t + DAY / 2).toFixed(1)},${Y(d[key]).toFixed(1)}`).join("");
   s += `<path d="${path("noon")}" fill="none" stroke="#B85C00" stroke-width="2"/>`;
   s += `<path d="${path("midnight")}" fill="none" stroke="#2166AC" stroke-width="2"/>`;
@@ -1454,7 +1528,9 @@ const tilePromises = new Map(), tileData = new Map();
 const terrain = { profile: null, dist: null, ground: NaN, eye: 2, key: "", token: 0, yearCache: new Map(), info: "" };
 
 const hzMode = () => (document.querySelector('input[name="hzmode"]:checked') || {}).value || "flat";
-const terrainKey = (lat, lon, eye) => `${(+lat).toFixed(4)},${(+lon).toFixed(4)},${eye}`;
+// A known ground elevation (e.g. 8849 m for Everest) overrides the tiles, which round off sharp summits
+const knownGround = () => { const v = $("ground").value.trim(); return v === "" ? NaN : +v; };
+const terrainKey = (lat, lon, eye) => `${(+lat).toFixed(4)},${(+lon).toFixed(4)},${eye},${knownGround()}`;
 const eyeHeight = () => Math.max(0, +$("eye").value || 0);
 const terrainReady = (lat, lon) => !!terrain.profile && terrain.key === terrainKey(lat, lon, eyeHeight());
 const COMPASS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
@@ -1519,7 +1595,7 @@ function mosaicElev(M, lat, lon) {
   return Math.max(e, 0);   // sea surface, not the sea floor
 }
 
-async function computeHorizon(lat, lon, eye, onProgress) {
+async function computeHorizon(lat, lon, eye, onProgress, known = NaN) {
   const mosaics = buildMosaics(lat, lon), list = [];
   mosaics.forEach(M => { for (let ty = 0; ty < M.ny; ty++) for (let tx = 0; tx < M.nx; tx++) list.push([M.z, M.x0 + tx, M.y0 + ty]); });
   let done = 0, failed = 0;
@@ -1534,16 +1610,36 @@ async function computeHorizon(lat, lon, eye, onProgress) {
   if (failed === list.length) throw new Error("the elevation tiles could not be loaded");
   mosaics.forEach(fillMosaic);
   const [near, mid] = mosaics;
-  let ground = mosaicElev(near, lat, lon);
-  if (!isFinite(ground)) ground = mosaicElev(mid, lat, lon);
-  if (!isFinite(ground)) throw new Error("no elevation data at this point");
+  let tileGround = mosaicElev(near, lat, lon);
+  if (!isFinite(tileGround)) tileGround = mosaicElev(mid, lat, lon);
+  if (!isFinite(tileGround) && !isFinite(known)) throw new Error("no elevation data at this point");
+  // Terrain closer than about one and a half tile cells isn't resolved by the data: on a
+  // sharp summit the cells next to the point come out higher than the averaged point itself
+  // and would act as walls. Rays start beyond that distance, and the observer stands at
+  // least as high as the highest cell within it (unless a known elevation is given).
+  const cell = 156543.03 * Math.cos(lat * RAD) / 2 ** near.z, dMin = Math.max(30, 1.5 * cell);
+  let localTop = tileGround;
+  for (let k = 0; k < 16; k++) for (const f of [0.5, 1]) {
+    const A = k * Math.PI / 8, dd = dMin * f / EARTH_R;
+    const e = mosaicElev(near, lat + Math.cos(A) * dd / RAD, lon + Math.sin(A) * dd / RAD / Math.cos(lat * RAD));
+    if (isFinite(e)) localTop = Math.max(localTop, e);
+  }
+  // ...but only on a summit, where the ground falls away in nearly every direction;
+  // on a slope the uphill cell is higher anyway, and the point value is right
+  let lower = 0;
+  for (let k = 0; k < 16; k++) {
+    const A = k * Math.PI / 8, dd = 3 * dMin / EARTH_R;
+    const e = mosaicElev(near, lat + Math.cos(A) * dd / RAD, lon + Math.sin(A) * dd / RAD / Math.cos(lat * RAD));
+    if (isFinite(e) && e < localTop) lower++;
+  }
+  const ground = isFinite(known) ? known : lower >= 14 ? localTop : tileGround;
 
   const obs = ground + eye, prof = new Float32Array(N_AZ), dist = new Float32Array(N_AZ);
   const la1 = lat * RAD, lo1 = lon * RAD, sla = Math.sin(la1), cla = Math.cos(la1);
   for (let i = 0; i < N_AZ; i++) {
     const A = i * AZ_STEP * RAD, sA = Math.sin(A), cA = Math.cos(A);
     let best = -90, bestD = 0;
-    for (let d = 30; d <= 150000; d += Math.max(25, d * 0.008)) {
+    for (let d = dMin; d <= 150000; d += Math.max(25, d * 0.008)) {
       const M = d <= 10000 ? mosaics[0] : d <= 40000 ? mosaics[1] : mosaics[2];
       const dr = d / EARTH_R, sd = Math.sin(dr), cd = Math.cos(dr);
       const la2 = Math.asin(sla * cd + cla * sd * cA);
@@ -1556,7 +1652,7 @@ async function computeHorizon(lat, lon, eye, onProgress) {
     }
     prof[i] = best > -90 ? best : 0; dist[i] = bestD;
   }
-  return { profile: prof, dist, ground, failed, total: list.length };
+  return { profile: prof, dist, ground, tileGround, known: isFinite(known), failed, total: list.length };
 }
 
 function horizonAt(az) {
@@ -1638,7 +1734,7 @@ const periodLabel = (k, tz) => tt(({
 let terrTimer = null;
 function scheduleHorizon(force = false) {
   clearTimeout(terrTimer);
-  if (hzMode() !== "dem" || !fieldOK("lat") || !fieldOK("lon") || !fieldOK("eye")) return;
+  if (hzMode() !== "dem" || !fieldOK("lat") || !fieldOK("lon") || !fieldOK("eye") || !fieldOK("ground")) return;
   terrTimer = setTimeout(() => runHorizon(force), 350);
 }
 async function runHorizon(force = false) {
@@ -1650,13 +1746,14 @@ async function runHorizon(force = false) {
   try {
     const r = await computeHorizon(lat, lon, eye, (d, n) => {
       if (token === terrain.token) setTerrStatus(() => tt("Loading elevation tiles {d}/{n}…", { d, n }));
-    });
+    }, knownGround());
     if (token !== terrain.token) return;
     Object.assign(terrain, { profile: r.profile, dist: r.dist, ground: r.ground, eye, key });
     terrain.yearCache.clear();
     let iMax = 0; r.profile.forEach((v, i) => { if (v > r.profile[iMax]) iMax = i; });
     const azMax = iMax * AZ_STEP;
-    terrain.infoArgs = { g: Math.round(r.ground), e: eye, a: r.profile[iMax], az: azMax, km: r.dist[iMax] / 1000, f: r.failed, n: r.total };
+    terrain.infoArgs = { g: Math.round(r.ground), tg: isFinite(r.tileGround) ? Math.round(r.tileGround) : null, known: r.known,
+                         e: eye, a: r.profile[iMax], az: azMax, km: r.dist[iMax] / 1000, f: r.failed, n: r.total };
     setTerrStatus(terrainInfo);
   } catch (e) {
     if (token !== terrain.token) return;
@@ -1671,8 +1768,54 @@ function terrainInfo() {
   const a = terrain.infoArgs; if (!a) return "";
   return tt("Ground {g} m a.s.l. · eye {e} m above it · highest horizon {a}° toward {dir} ({az}°), {km} km away",
             { g: a.g, e: nf(a.e, 1).replace(/[.,]0$/, ""), a: nf(a.a, 1), dir: compass(a.az), az: a.az.toFixed(0), km: nf(a.km, 1) }) +
+         (a.known && a.tg !== null && Math.abs(a.tg - a.g) >= 5 ? tt(" · entered elevation; the tiles give {t} m", { t: a.tg })
+          : !a.known && a.tg !== null && a.g - a.tg >= 5 ? tt(" · raised to the highest nearby tile cell (the point itself gives {t} m)", { t: a.tg }) : "") +
          (a.f ? tt(" · {f} of {n} tiles missing", { f: a.f, n: a.n }) : "");
 }
+// ---- The same point under three horizon assumptions (Real terrain mode) ----
+function drawHorizonCompare(lat, lon, year, tz, ty, tPeriods, flatPeriods) {
+  const box = $("hzcompare");
+  box.hidden = !ty;
+  if (!ty) return;
+  const H = terrain.ground + terrain.eye, h0open = thresholdAltitude(Math.max(0, H), 0);
+  const openPeriods = polarPeriods(lat, lon, year, h0open, tz).periods;
+  const hm = t => { if (!isFinite(t)) return "–"; const d = new Date(t + tzOffsetMs(t, tz)); return d.toISOString().slice(11, 16); };
+  const len = min => `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, "0")} min`;
+  const flatCell = (d, h) => {
+    const { st, status } = dayStatus(localDayUTC(d, lon, tz), lat, lon, h);
+    if (status === "night") return tt("polar night");
+    if (status === "sun") return tt("midnight sun");
+    return `${hm(st.rise)}–${hm(st.set)}` + (status === "normal" ? `<br><span class="small">${len((st.set - st.rise) / 60000)}</span>` : "");
+  };
+  const terrCell = d => {
+    const r = ty.map.get(d); if (!r) return "–";
+    if (r.noSun) return tt("no direct sun");
+    if (r.midSun) return tt("sun all day and night");
+    return `${hm(r.riseUTC)}–${hm(r.setUTC)}<br><span class="small">${len(r.sunMin)}${r.gaps ? " · " + tt("behind the terrain {n}× in between", { n: r.gaps }) : ""}</span>`;
+  };
+  // rows: the equinoxes and solstices of the year, and today if it is in the year
+  const rows = seasonsUTC(year).map(e => { const lt = e.t + tzOffsetMs(e.t, tz), x = new Date(lt);
+    return { d: Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate()), name: tt(e.event) }; });
+  const now = Date.now() + tzOffsetMs(Date.now(), tz), nd = new Date(now), today = Date.UTC(nd.getUTCFullYear(), nd.getUTCMonth(), nd.getUTCDate());
+  if (nd.getUTCFullYear() === year && !rows.some(r => r.d === today)) rows.push({ d: today, name: tt("Today") });
+  rows.sort((a, b) => a.d - b.d);
+  // the dark and the light period that overlap the year (the winter one starting in this year, if any)
+  const pick = (list, dark) => {
+    const c = list.filter(p => isDarkPeriod(p.type) === dark && p.end >= Date.UTC(year, 0, 1) && p.start <= Date.UTC(year, 11, 31));
+    const p = dark ? (c.find(q => q.start >= Date.UTC(year, 6, 1)) || c[0]) : c[0];
+    return p ? `${fmtDM(p.start)} – ${fmtDM(p.end)}<br><span class="small">${p.days} ${tt("days_word")}</span>` : "–";
+  };
+  const g = Math.round(terrain.ground);
+  box.innerHTML = `<h3>${tt("Three horizons compared")}</h3>
+    <div class="tscroll"><table><thead><tr><th></th>
+      <th>${tt("Flat, sea level")}</th><th>${tt("Open horizon at {h} m", { h: Math.round(H) })}</th><th>${tt("Real terrain")}</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td>${r.name}<br><span class="small">${fmtDate(r.d)}</span></td><td>${flatCell(r.d, -0.833)}</td><td>${flatCell(r.d, h0open)}</td><td>${terrCell(r.d)}</td></tr>`).join("") +
+    `<tr><td>${tt("Polar night / no direct sun")}</td><td>${pick(flatPeriods, true)}</td><td>${pick(openPeriods, true)}</td><td>${pick(tPeriods, true)}</td></tr>
+     <tr><td>${tt("Midnight sun / sun all night")}</td><td>${pick(flatPeriods, false)}</td><td>${pick(openPeriods, false)}</td><td>${pick(tPeriods, false)}</td></tr>
+    </tbody></table></div>
+    <div class="small">${tt("hzcmp_note", { g })}</div>`;
+}
+
 // ---- Horizon profile chart ----
 function drawHorizonCard(year, hoverDay = null) {
   const lat = +$("lat").value, lon = +$("lon").value;
@@ -2637,7 +2780,7 @@ const PRESETS = [
   // name, lat, lon, height above horizon (m), terrain (deg), time zone
   // Coordinates from Wikipedia (village or town centre; Saana: the summit)
   ["Kilpisjärvi", 69.0472, 20.7972, 0, 0, "Europe/Helsinki"],
-  ["Saana summit", 69.0436, 20.8561, 556, 0, "Europe/Helsinki"],  // 1029 m a.s.l., 556 m above Lake Kilpisjärvi
+  ["Saana summit", 69.0436, 20.8561, 556, 0, "Europe/Helsinki", 1029],  // 1029 m a.s.l., 556 m above Lake Kilpisjärvi
   ["Utsjoki", 69.9069, 27.0236, 0, 0, "Europe/Helsinki"],
   ["Nuorgam", 70.0806, 27.8750, 0, 0, "Europe/Helsinki"],
   ["Helsinki", 60.1699, 24.9384, 0, 0, "Europe/Helsinki"],
@@ -2647,9 +2790,10 @@ const PRESETS = [
 
 let map = null, marker = null;
 
-function setPoint(lat, lon, { pan = false, name = null } = {}) {
+function setPoint(lat, lon, { pan = false, name = null, ground = "" } = {}) {
   $("lat").value = (+lat).toFixed(4);
   $("lon").value = (+lon).toFixed(4);
+  $("ground").value = ground;              // a known summit height comes with the preset or search result
   placeName = name || `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? "N" : "S"} ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? "E" : "W"}`;
   placeNear = null; nearSeq++;
   if (!name) lookupNearest(+lat, +lon);
@@ -2661,7 +2805,7 @@ function setPoint(lat, lon, { pan = false, name = null } = {}) {
   scheduleHorizon();
 }
 
-PRESETS.forEach(([name, lat, lon, h, terr, tz]) => {
+PRESETS.forEach(([name, lat, lon, h, terr, tz, ground = ""]) => {
   const b = document.createElement("button");
   b.textContent = tt(name); b.dataset.name = name;
   b.onclick = () => {
@@ -2669,7 +2813,7 @@ PRESETS.forEach(([name, lat, lon, h, terr, tz]) => {
     if (h > 0 && hzMode() === "flat") document.querySelector('input[name="hzmode"][value="manual"]').checked = true;
     lookupSeq++;                             // ignore a lookup still running for the old point
     setStatus(() => name === "Saana summit" && hzMode() === "manual" ? tt("saana_msg") : "");
-    setPoint(lat, lon, { pan: true, name: tt(name) });
+    setPoint(lat, lon, { pan: true, name: tt(name), ground });
   };
   $("presets").appendChild(b);
 });
@@ -2684,6 +2828,7 @@ PRESETS.forEach(([name, lat, lon, h, terr, tz]) => {
 ["tz", "smooth", "twil"].forEach(id => $(id).addEventListener("change", update));
 document.querySelectorAll('input[name="hzmode"]').forEach(r => r.addEventListener("change", () => { retranslateStatus(); update(); scheduleHorizon(); }));
 $("eye").addEventListener("input", () => { if (checkInputs()) scheduleHorizon(); });
+$("ground").addEventListener("input", () => { if (checkInputs()) scheduleHorizon(); });
 $("terrretry").onclick = () => runHorizon(true);
 $("terrhint").onclick = () => {
   document.querySelector('input[name="hzmode"][value="dem"]').checked = true;
@@ -2714,7 +2859,7 @@ async function searchPlace() {
     const j = await fetchJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=en&format=json`);
     items = (j.results || []).map(r => ({
       name: r.name, sub: [r.admin1, r.country].filter(Boolean).join(", "),
-      lat: r.latitude, lon: r.longitude, elevation: r.elevation, tz: r.timezone }));
+      lat: r.latitude, lon: r.longitude, elevation: r.elevation, tz: r.timezone, fc: r.feature_code }));
   } catch (e) { errors.push(e.message); }
   // 2) Fallback: OpenStreetMap Nominatim
   if (!items.length) {
@@ -2753,7 +2898,9 @@ function choosePlace(it) {
   } else {
     setStatus(() => it.tz ? tt("{name}: time zone {tz}.", { name: it.name, tz: it.tz }) : "");
   }
-  setPoint(it.lat, it.lon, { pan: true, name: it.name });
+  // a summit's listed height is better than the elevation tiles, which round off sharp peaks
+  const peak = ["PK", "PKS", "MT", "MTS", "HLL", "HLLS", "VLC"].includes(it.fc) && isFinite(it.elevation);
+  setPoint(it.lat, it.lon, { pan: true, name: it.name, ground: peak ? Math.round(it.elevation) : "" });
   // Missing time zone or elevation (Nominatim results): look them up
   if ((!it.tz && $("auto").checked) || (auto && !isFinite(it.elevation))) lookup({ setHeight: auto });
 }
@@ -2800,6 +2947,7 @@ function stateToHash() {
   if ($("smooth").value !== "7") p.set("smooth", $("smooth").value);
   if (!$("twil").checked) p.set("twilight", "0");
   if (mode === "dem" && eyeHeight() !== 2) p.set("eye", eyeHeight());
+  if (mode === "dem" && isFinite(knownGround())) p.set("ground", knownGround());
   if ($("darkth").value !== "-12") p.set("dark", $("darkth").value);
   if (LANG !== "en") p.set("lang", LANG);
   return "#" + p.toString();
@@ -2852,6 +3000,8 @@ function applyHash(hash = location.hash) {
   const hm = { terrain: "dem", flat: "flat", manual: "manual" }[p.get("horizon")] ||
              ((parseFloat(p.get("h")) || parseFloat(p.get("terrain"))) ? "manual" : "flat");
   document.querySelector(`input[name="hzmode"][value="${hm}"]`).checked = true;
+  const g = parseFloat(p.get("ground"));
+  $("ground").value = isFinite(g) && g >= -500 && g <= 9000 ? g : "";
   const eye = parseFloat(p.get("eye"));
   $("eye").value = isFinite(eye) && eye >= 0 && eye <= 500 ? eye : 2;
   if (["en", "fi", "sv"].includes(p.get("lang"))) LANG = p.get("lang");

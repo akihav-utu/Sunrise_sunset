@@ -1,6 +1,6 @@
 // Service worker: makes the app open and calculate offline.
 // Maps, place search and new elevation data still need a connection.
-const CACHE = "sunrise-sunset-1.0.0";
+const CACHE = "sunrise-sunset-1.1.0";
 const CORE = [
   "./", "./index.html", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png",

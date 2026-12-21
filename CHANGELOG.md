@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.1.0 — 21 December 2026
+
+### Real terrain view
+- The results over the real terrain now lead the summary and the period table; the flat
+  sea-level figures follow, marked "for comparison". (On Saana the summary used to start with
+  the flat 41 days of polar night, which made it look as if the terrain was ignored.)
+- New table **Three horizons compared**: the equinoxes, solstices and today, and the polar
+  night / midnight sun periods, side by side for a flat sea-level horizon, an open horizon at
+  the observer's height, and the real terrain.
+- The sun's altitude chart shows the terrain horizon toward the noon and the midnight sun.
+
+### Summits and ridges
+- Terrain closer than about 1.5 elevation-tile cells (≈100 m) is no longer taken as horizon:
+  the tiles don't resolve it, and on sharp summits (Everest) it showed up as phantom walls.
+- On a summit, the observer stands at least as high as the highest nearby tile cell.
+- New **Ground elevation** box for Real terrain: empty takes the height from the tiles; a known
+  height (8849 m for Everest) can be entered. The Saana preset and peaks found by the place
+  search fill it in. It is kept in shared links (`ground=`).
+
+### Known limitation added
+- Refraction is that of sea-level air. On high mountains the thinner air bends sunlight less,
+  which may move sunrise and sunset by roughly 1–3 minutes.
+
 ## 1.0.0 — 19 December 2026 (first release)
 
 The first published version of **Sunrise & Sunset**:

@@ -176,6 +176,32 @@ except the libraries the app loads.</p>
     history.replaceState(null, "", keep || "#");
   }
 
+  // ---- 6b. Real terrain view: known ground elevation, terrain-first summary, three-horizon table
+  {
+    const saved = { profile: terrain.profile, dist: terrain.dist, ground: terrain.ground, eye: terrain.eye, key: terrain.key };
+    document.querySelector('input[name="hzmode"][value="dem"]').checked = true;
+    $("lat").value = "69.0436"; $("lon").value = "20.8561"; $("eye").value = "2"; $("ground").value = "1029"; $("year").value = "2026";
+    terrain.profile = new Float32Array(N_AZ).map((_, i) => -0.5); terrain.dist = new Float32Array(N_AZ).fill(30000);
+    terrain.ground = 1029; terrain.eye = 2; terrain.key = terrainKey(69.0436, 20.8561, 2); terrain.yearCache.clear();
+    update();
+    const firstStat = (document.querySelector("#summary .stat span") || {}).textContent || "";
+    ok("Real terrain view", "summary leads with the terrain result", /terrain/.test(firstStat), firstStat);
+    const firstRow = (document.querySelector("#tbody tr td") || {}).textContent || "";
+    ok("Real terrain view", "period table lists the terrain periods first", /terrain/.test(firstRow), firstRow.trim());
+    const rows = [...document.querySelectorAll("#hzcompare tbody tr")], heads = [...document.querySelectorAll("#hzcompare th")].map(t => t.textContent);
+    ok("Real terrain view", "three-horizon table: 3 horizons, the solstices, equinoxes and both periods",
+       !$("hzcompare").hidden && heads.length === 4 && rows.length >= 6 && /1031/.test(heads[2]), heads.slice(1).join(" | ") + ` · ${rows.length} rows`);
+    const h = stateToHash();
+    ok("Real terrain view", "the known ground elevation is kept in the link", /ground=1029/.test(h), h);
+    ok("Real terrain view", "terrain line for a level horizon ≈ the flat threshold", Math.abs(terrainThreshold(0) + 0.833) < 0.1, terrainThreshold(0).toFixed(3) + "°");
+    $("ground").value = ""; ok("Input checks", "empty ground elevation means: from the tiles", checkInputs());
+    $("ground").value = "99999"; ok("Input checks", "ground elevation out of range is refused", !checkInputs());
+    $("ground").value = "";
+    Object.assign(terrain, saved); terrain.yearCache.clear();
+    document.querySelector('input[name="hzmode"][value="flat"]').checked = true;
+    $("lat").value = "69.0472"; $("lon").value = "20.7972"; update();
+  }
+
   // ---- 7. Date line at high latitude: period table and daily times on the same local dates
   {
     const [lat, lon, tz] = [71.2, -179.7, "Asia/Anadyr"];

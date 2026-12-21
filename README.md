@@ -83,6 +83,12 @@ or download `index.html` and open it in a browser.
   2-minute steps and every stretch of direct sun is kept: the app reports the first and last
   direct sun, the total time of direct sun, how many times a peak hides it in between, and
   counts "sun all night" only when the sun is never behind the terrain all day.
+  Terrain closer than about 1.5 tile cells (≈100 m) is not resolved by the data and is
+  skipped; on a summit the observer stands at least as high as the highest nearby cell, and
+  a known ground elevation can be entered (e.g. 8849 m for Everest). A table compares the
+  real terrain with a flat sea-level horizon and an open horizon at the observer's height.
+  Limitation: refraction is that of sea-level air; on high mountains the thinner air bends
+  sunlight less, which may move sunrise and sunset by roughly 1–3 minutes.
 - Moon: topocentric position from Astronomy Engine every hour, interpolated; it counts as
   up above −0.8°. Its phase is the illuminated fraction at local solar midnight.
 - Twilight: civil 0 to −6°, nautical −6 to −12°, astronomical −12 to −18° (standard limits,
@@ -139,7 +145,7 @@ The app grew out of these scripts (in [`R/`](R)):
 
 Created by Aki Havulinna and Claude (Anthropic). Reviewed by ChatGPT (OpenAI).
 
-Version 1.0, first release, 19 December 2026. See [CHANGELOG.md](CHANGELOG.md).
+Version 1.1, 21 December 2026 (first release 1.0: 19 December 2026). See [CHANGELOG.md](CHANGELOG.md).
 
 - [Astronomy Engine](https://github.com/cosinekitty/astronomy) © Don Cross (MIT)
 - [Leaflet](https://leafletjs.com/) © Volodymyr Agafonkin and contributors (BSD 2-Clause)
