@@ -184,13 +184,15 @@ except the libraries the app loads.</p>
     terrain.profile = new Float32Array(N_AZ).map((_, i) => -0.5); terrain.dist = new Float32Array(N_AZ).fill(30000);
     terrain.ground = 1029; terrain.eye = 2; terrain.key = terrainKey(69.0436, 20.8561, 2); terrain.yearCache.clear();
     update();
-    const firstStat = (document.querySelector("#summary .stat span") || {}).textContent || "";
-    ok("Real terrain view", "summary leads with the terrain result", /terrain/.test(firstStat), firstStat);
-    const firstRow = (document.querySelector("#tbody tr td") || {}).textContent || "";
-    ok("Real terrain view", "period table lists the terrain periods first", /terrain/.test(firstRow), firstRow.trim());
-    const rows = [...document.querySelectorAll("#hzcompare tbody tr")], heads = [...document.querySelectorAll("#hzcompare th")].map(t => t.textContent);
+    const heads = [...document.querySelectorAll("#summary .statnote")].map(e => e.textContent);
+    ok("Real terrain view", "summary shows the two phenomena as two labelled groups",
+       heads.length === 2 && /flat horizon/i.test(heads[0]) && /local terrain/i.test(heads[1]), heads.join(" | "));
+    const rowNames = [...document.querySelectorAll("#tbody tr td:first-child")].map(e => e.textContent.trim());
+    ok("Real terrain view", "period table names both: astronomical periods and direct sunshine over the terrain",
+       rowNames.some(n => /astronomical/.test(n)) && rowNames.some(n => /direct sunshine \(terrain\)/.test(n)), rowNames.join(" | "));
+    const rows = [...document.querySelectorAll("#hzcompare tbody tr")], ths = [...document.querySelectorAll("#hzcompare th")].map(t => t.textContent);
     ok("Real terrain view", "three-horizon table: 3 horizons, the solstices, equinoxes and both periods",
-       !$("hzcompare").hidden && heads.length === 4 && rows.length >= 6 && /1031/.test(heads[2]), heads.slice(1).join(" | ") + ` · ${rows.length} rows`);
+       !$("hzcompare").hidden && ths.length === 4 && rows.length >= 6 && /1031/.test(ths[2]), ths.slice(1).join(" | ") + ` · ${rows.length} rows`);
     const h = stateToHash();
     ok("Real terrain view", "the known ground elevation is kept in the link", /ground=1029/.test(h), h);
     ok("Real terrain view", "terrain line for a level horizon ≈ the flat threshold", Math.abs(terrainThreshold(0) + 0.833) < 0.1, terrainThreshold(0).toFixed(3) + "°");

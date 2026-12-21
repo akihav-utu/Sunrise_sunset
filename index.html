@@ -142,10 +142,8 @@
   .stat { background: var(--bg); border-radius: 8px; padding: 8px 10px; }
   .stat b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
   .stat span { font-size: 12.5px; color: var(--muted); }
-  .statnote { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
-  .statsmall { grid-column: 1 / -1; display: grid; grid-template-columns: inherit; gap: inherit; opacity: .8; }
-  .statsmall .stat b { font-size: 15px; }
-  tr.flatrow td { color: var(--muted); }
+  .statnote { grid-column: 1 / -1; font-size: 12.5px; font-weight: 600; color: var(--muted); margin-top: 4px; }
+  .stat.terr { background: #f6f1e7; }
   #hzcompare h3 { font-size: 14px; margin: 12px 0 4px; }
   #hzcompare table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   #hzcompare th, #hzcompare td { text-align: left; padding: 4px 5px; border-bottom: 1px solid var(--line, #e3e6ea); vertical-align: top; }
@@ -583,14 +581,13 @@ const I18N = {
     "days of polar night in {year}": "kaamospäivää vuonna {year}",
     "days of midnight sun in {year}": "yöttömän yön päivää vuonna {year}",
     "days with sunrise and sunset": "päivää, joina aurinko nousee ja laskee",
-    "days without direct sun over the terrain": "päivää ilman suoraa aurinkoa maaston yli",
-    "nights with the sun above the terrain": "yötä, joina aurinko pysyy maaston yllä",
+    "days without direct sunshine over the local terrain": "päivää ilman suoraa auringonpaistetta paikallisen maaston yli",
+    "days of continuous direct sunshine over the local terrain": "vuorokautta jatkuvaa suoraa auringonpaistetta paikallisen maaston yli",
     "days with sun behind the terrain part of the day": "päivää, joina aurinko on osan päivää maaston takana",
     "The sun rises and sets every day at this location.": "Täällä aurinko nousee ja laskee joka päivä.",
-    "No direct sun (terrain)": "Ei suoraa aurinkoa (maasto)",
-    "Sun all night (terrain)": "Aurinko koko yön (maasto)",
+    "No direct sunshine (terrain)": "Ei suoraa auringonpaistetta (maasto)",
+    "Continuous direct sunshine (terrain)": "Jatkuva suora auringonpaiste (maasto)",
     "Polar night (kaamos)": "Kaamos",
-    "Sun above terrain all night": "Aurinko maaston yllä koko yön",
     "before {d}": "ennen {d}", "after {d}": "jälkeen {d}",
     " · height {H} m · terrain {terr}° · threshold h0 = {h0}°": " · korkeus {H} m · maasto {terr}° · raja h0 = {h0}°",
     " · flat sea-level horizon (h0 = {h0}°)": " · tasainen merenpinnan horisontti (h0 = {h0}°)",
@@ -629,8 +626,8 @@ const I18N = {
     "Day length": "Päivän pituus",
     "Midnight sun: the sun doesn't set": "Yötön yö: aurinko ei laske",
     "Polar night: the sun doesn't rise": "Kaamos: aurinko ei nouse",
-    "No direct sun: it stays behind the terrain": "Ei suoraa aurinkoa: se pysyy maaston takana",
-    "The sun stays above the terrain all night": "Aurinko pysyy maaston yllä koko yön",
+    "No direct sunshine: the sun stays behind the terrain": "Ei suoraa auringonpaistetta: aurinko pysyy maaston takana",
+    "Continuous direct sunshine: the sun stays above the terrain all day and night": "Jatkuva suora auringonpaiste: aurinko pysyy maaston yllä koko vuorokauden",
     "No sunrise or sunset": "Ei nousua eikä laskua",
     "midnight sun": "yötön yö", "polar night": "kaamos",
     "Map lines: {r} sunrise and {s} sunset directions at the solstices": "Karttaviivat: {r} nousu- ja {s} laskusuunta päivänseisauksina",
@@ -681,9 +678,10 @@ const I18N = {
     "empty = from the elevation tiles": "tyhjä = korkeusaineistosta",
     " · entered elevation; the tiles give {t} m": " · syötetty korkeus; korkeusaineisto antaa {t} m",
     " · raised to the highest nearby tile cell (the point itself gives {t} m)": " · nostettu lähimmän korkeimman ruudun tasolle (piste itse antaa {t} m)",
-    " · real terrain horizon first; the flat sea-level horizon for comparison": " · todellinen maastohorisontti ensin; tasainen merenpinnan horisontti vertailuksi",
-    "Flat sea-level horizon, for comparison:": "Tasainen merenpinnan horisontti vertailuksi:",
-    "(flat sea-level horizon)": "(tasainen merenpinnan horisontti)",
+    " · two phenomena: polar night and midnight sun over a flat horizon, and direct sunshine over the local terrain": " · kaksi ilmiötä: kaamos ja yötön yö tasaisen horisontin yllä sekä suora auringonpaiste paikallisen maaston yli",
+    "Astronomical, flat horizon": "Tähtitieteellinen, tasainen horisontti",
+    "Direct sunshine over the local terrain": "Suora auringonpaiste paikallisen maaston yli",
+    "(astronomical)": "(tähtitieteellinen)",
     "altnote": "Pisteviivat: todellinen maastohorisontti keskipäivän auringon suunnassa (oranssi) ja keskiyön auringon suunnassa (sininen). Aurinko näkyy maaston yllä, kun sen käyrä on viivan yläpuolella.",
     "Three horizons compared": "Kolme horisonttia rinnakkain",
     "Flat, sea level": "Tasainen, merenpinta",
@@ -691,10 +689,10 @@ const I18N = {
     "Real terrain": "Todellinen maasto",
     "polar night": "kaamos",
     "midnight sun": "yötön yö",
-    "no direct sun": "ei suoraa aurinkoa",
-    "sun all day and night": "aurinko koko vuorokauden",
-    "Polar night / no direct sun": "Kaamos / ei suoraa aurinkoa",
-    "Midnight sun / sun all night": "Yötön yö / aurinko koko yön",
+    "no direct sunshine": "ei suoraa auringonpaistetta",
+    "continuous direct sunshine": "jatkuva suora auringonpaiste",
+    "Polar night / no direct sunshine": "Kaamos / ei suoraa auringonpaistetta",
+    "Midnight sun / continuous direct sunshine": "Yötön yö / jatkuva suora auringonpaiste",
     hzcmp_note: "Tasainen, merenpinta: almanakkojen vakio, kuten merenpinnan tasolla olevalle havaitsijalle. Avoin horisontti: havaitsijan korkeus ({g} m maanpinta + silmä) ja joka suunnassa meren kaltainen horisontti, kuten Käsin-tilassa. Todellinen maasto: ensimmäinen ja viimeinen suora aurinko piirretyn horisontin yllä sekä suoran auringon kokonaisaika.",
     "near {name}": "lähellä paikkaa {name}",
     "{km} km {dir} of {name}": "{km} km {dir} paikasta {name}",
@@ -774,14 +772,13 @@ const I18N = {
     "days of polar night in {year}": "dagar med polarnatt år {year}",
     "days of midnight sun in {year}": "dagar med midnattssol år {year}",
     "days with sunrise and sunset": "dagar med soluppgång och solnedgång",
-    "days without direct sun over the terrain": "dagar utan direkt sol över terrängen",
-    "nights with the sun above the terrain": "nätter med solen över terrängen",
+    "days without direct sunshine over the local terrain": "dagar utan direkt solsken över den lokala terrängen",
+    "days of continuous direct sunshine over the local terrain": "dygn med oavbrutet direkt solsken över den lokala terrängen",
     "days with sun behind the terrain part of the day": "dagar med solen bakom terrängen en del av dagen",
     "The sun rises and sets every day at this location.": "Här går solen upp och ner varje dag.",
-    "No direct sun (terrain)": "Ingen direkt sol (terräng)",
-    "Sun all night (terrain)": "Sol hela natten (terräng)",
+    "No direct sunshine (terrain)": "Inget direkt solsken (terräng)",
+    "Continuous direct sunshine (terrain)": "Oavbrutet direkt solsken (terräng)",
     "Polar night (kaamos)": "Polarnatt (kaamos)",
-    "Sun above terrain all night": "Solen över terrängen hela natten",
     "before {d}": "före {d}", "after {d}": "efter {d}",
     " · height {H} m · terrain {terr}° · threshold h0 = {h0}°": " · höjd {H} m · terräng {terr}° · gräns h0 = {h0}°",
     " · flat sea-level horizon (h0 = {h0}°)": " · plan horisont vid havsytan (h0 = {h0}°)",
@@ -820,8 +817,8 @@ const I18N = {
     "Day length": "Dagens längd",
     "Midnight sun: the sun doesn't set": "Midnattssol: solen går inte ner",
     "Polar night: the sun doesn't rise": "Polarnatt: solen går inte upp",
-    "No direct sun: it stays behind the terrain": "Ingen direkt sol: den stannar bakom terrängen",
-    "The sun stays above the terrain all night": "Solen stannar över terrängen hela natten",
+    "No direct sunshine: the sun stays behind the terrain": "Inget direkt solsken: solen stannar bakom terrängen",
+    "Continuous direct sunshine: the sun stays above the terrain all day and night": "Oavbrutet direkt solsken: solen stannar över terrängen hela dygnet",
     "No sunrise or sunset": "Ingen soluppgång eller solnedgång",
     "midnight sun": "midnattssol", "polar night": "polarnatt",
     "Map lines: {r} sunrise and {s} sunset directions at the solstices": "Kartlinjer: {r} soluppgångens och {s} solnedgångens riktning vid solstånden",
@@ -872,9 +869,10 @@ const I18N = {
     "empty = from the elevation tiles": "tom = från höjddata",
     " · entered elevation; the tiles give {t} m": " · angiven höjd; höjddata ger {t} m",
     " · raised to the highest nearby tile cell (the point itself gives {t} m)": " · höjd till närmaste högsta ruta (punkten själv ger {t} m)",
-    " · real terrain horizon first; the flat sea-level horizon for comparison": " · verklig terränghorisont först; plan horisont vid havsytan som jämförelse",
-    "Flat sea-level horizon, for comparison:": "Plan horisont vid havsytan, som jämförelse:",
-    "(flat sea-level horizon)": "(plan horisont vid havsytan)",
+    " · two phenomena: polar night and midnight sun over a flat horizon, and direct sunshine over the local terrain": " · två fenomen: polarnatt och midnattssol över en plan horisont samt direkt solsken över den lokala terrängen",
+    "Astronomical, flat horizon": "Astronomisk, plan horisont",
+    "Direct sunshine over the local terrain": "Direkt solsken över den lokala terrängen",
+    "(astronomical)": "(astronomisk)",
     "altnote": "Prickade linjer: den verkliga terränghorisonten mot middagssolen (orange) och mot midnattssolen (blå). Solen syns över terrängen där dess kurva ligger över linjen.",
     "Three horizons compared": "Tre horisonter jämförda",
     "Flat, sea level": "Plan, havsytan",
@@ -882,10 +880,10 @@ const I18N = {
     "Real terrain": "Verklig terräng",
     "polar night": "polarnatt",
     "midnight sun": "midnattssol",
-    "no direct sun": "ingen direkt sol",
-    "sun all day and night": "sol hela dygnet",
-    "Polar night / no direct sun": "Polarnatt / ingen direkt sol",
-    "Midnight sun / sun all night": "Midnattssol / sol hela natten",
+    "no direct sunshine": "inget direkt solsken",
+    "continuous direct sunshine": "oavbrutet direkt solsken",
+    "Polar night / no direct sunshine": "Polarnatt / inget direkt solsken",
+    "Midnight sun / continuous direct sunshine": "Midnattssol / oavbrutet direkt solsken",
     hzcmp_note: "Plan, havsytan: almanackornas standard, som för en betraktare vid havsytan. Fri horisont: betraktarens höjd ({g} m mark + öga) med en havsliknande horisont runt om, som i läget Manuell. Verklig terräng: första och sista direkta sol över den beräknade horisonten, samt den totala tiden med direkt sol.",
     "near {name}": "nära {name}",
     "{km} km {dir} of {name}": "{km} km {dir} om {name}",
@@ -1386,7 +1384,7 @@ function update() {
     `${Math.abs(lat).toFixed(4)}°${lat >= 0 ? "N" : "S"}, ${Math.abs(lon).toFixed(4)}°${lon >= 0 ? "E" : "W"}` +
     (mode === "manual" ? tt(" · height {H} m · terrain {terr}° · threshold h0 = {h0}°", { H, terr: nf(terr, 1), h0: nf(h0, 3) })
      : mode === "flat" ? tt(" · flat sea-level horizon (h0 = {h0}°)", { h0: nf(h0, 3) })
-     : ty ? tt(" · real terrain horizon first; the flat sea-level horizon for comparison")
+     : ty ? tt(" · two phenomena: polar night and midnight sun over a flat horizon, and direct sunshine over the local terrain")
           : tt(" · real terrain horizon: loading…"));
 
   const y0 = Date.UTC(year, 0, 1), y1 = Date.UTC(year, 11, 31);
@@ -1400,16 +1398,18 @@ function update() {
   if (ty) {
     // Real terrain: its own results lead; the flat sea-level figures follow for comparison
     const tIn = ty.days.filter(d => d.t >= y0 && d.t <= y1);
+    // Two different phenomena, side by side: the astronomical polar night and midnight sun
+    // (over a flat horizon), and direct sunshine over the local terrain
     $("summary").innerHTML = `
-      <div class="stat"><b>${tIn.filter(d => d.noSun).length}</b><span>${tt("days without direct sun over the terrain")}</span></div>
-      <div class="stat"><b>${tIn.filter(d => d.midSun).length}</b><span>${tt("nights with the sun above the terrain")}</span></div>
-      <div class="stat"><b>${tIn.filter(d => !d.noSun && !d.midSun).length}</b><span>${tt("days with sun behind the terrain part of the day")}</span></div>
-      <div class="statnote">${tt("Flat sea-level horizon, for comparison:")}</div>
-      <div class="statsmall">${flatStats}</div>`;
+      <div class="statnote">${tt("Astronomical, flat horizon")}</div>${flatStats}
+      <div class="statnote">${tt("Direct sunshine over the local terrain")}</div>
+      <div class="stat terr"><b>${tIn.filter(d => d.noSun).length}</b><span>${tt("days without direct sunshine over the local terrain")}</span></div>
+      <div class="stat terr"><b>${tIn.filter(d => d.midSun).length}</b><span>${tt("days of continuous direct sunshine over the local terrain")}</span></div>
+      <div class="stat terr"><b>${tIn.filter(d => !d.noSun && !d.midSun).length}</b><span>${tt("days with sun behind the terrain part of the day")}</span></div>`;
   } else $("summary").innerHTML = flatStats;
 
-  // Real terrain: its periods first, the flat ones marked as such
-  const allPeriods = (tPeriods || []).concat(periods.map(p => ty ? { ...p, flat: true } : p));
+  // Real terrain: the astronomical periods (marked as such), then direct sunshine over the terrain
+  const allPeriods = periods.map(p => ty ? { ...p, flat: true } : p).concat(tPeriods || []);
   $("tbody").innerHTML = allPeriods.length === 0
     ? `<tr><td colspan="4" class="small">${tt("The sun rises and sets every day at this location.")}</td></tr>`
     : allPeriods.map(p => {
@@ -1417,7 +1417,7 @@ function update() {
         const a = p.openStart ? tt("before {d}", { d: fmtDate(p.start) }) : fmtDate(p.start);
         const b = p.openEnd ? tt("after {d}", { d: fmtDate(p.end) }) : fmtDate(p.end);
         const n = (p.openStart || p.openEnd) ? "≥ " + p.days : p.days;
-        return `<tr${p.flat ? ' class="flatrow"' : ""}><td><span class="swatch" style="background:${col}"></span>${tt(p.type === "No direct sun" ? "No direct sun (terrain)" : p.type === "Sun all night" ? "Sun all night (terrain)" : p.type)}${p.flat ? " " + tt("(flat sea-level horizon)") : ""}</td>
+        return `<tr><td><span class="swatch" style="background:${col}"></span>${tt(p.type === "No direct sun" ? "No direct sunshine (terrain)" : p.type === "Sun all night" ? "Continuous direct sunshine (terrain)" : p.type)}${p.flat ? " " + tt("(astronomical)") : ""}</td>
                 <td>${a}</td><td>${b}</td><td class="num">${n}</td></tr>`;
       }).join("");
 
@@ -1742,8 +1742,8 @@ const isDarkPeriod = t => t === "Polar night" || t === "No direct sun";
 const periodLabel = (k, tz) => tt(({
   "Polar night": tz === "Europe/Helsinki" ? "Polar night (kaamos)" : "Polar night",
   "Midnight sun": "Midnight sun",
-  "No direct sun": "No direct sun (terrain)",
-  "Sun all night": "Sun above terrain all night" })[k] || k);
+  "No direct sun": "No direct sunshine (terrain)",
+  "Sun all night": "Continuous direct sunshine (terrain)" })[k] || k);
 
 // ---- Running it from the UI ----
 let terrTimer = null;
@@ -1804,8 +1804,8 @@ function drawHorizonCompare(lat, lon, year, tz, ty, tPeriods, flatPeriods) {
   };
   const terrCell = d => {
     const r = ty.map.get(d); if (!r) return "–";
-    if (r.noSun) return tt("no direct sun");
-    if (r.midSun) return tt("sun all day and night");
+    if (r.noSun) return tt("no direct sunshine");
+    if (r.midSun) return tt("continuous direct sunshine");
     return `${hm(r.riseUTC)}–${hm(r.setUTC)}<br><span class="small">${len(r.sunMin)}${r.gaps ? " · " + tt("behind the terrain {n}× in between", { n: r.gaps }) : ""}</span>`;
   };
   // rows: the equinoxes and solstices of the year, and today if it is in the year
@@ -1825,8 +1825,8 @@ function drawHorizonCompare(lat, lon, year, tz, ty, tPeriods, flatPeriods) {
     <div class="tscroll"><table><thead><tr><th></th>
       <th>${tt("Flat, sea level")}</th><th>${tt("Open horizon at {h} m", { h: Math.round(H) })}</th><th>${tt("Real terrain")}</th></tr></thead><tbody>` +
     rows.map(r => `<tr><td>${r.name}<br><span class="small">${fmtDate(r.d)}</span></td><td>${flatCell(r.d, -0.833)}</td><td>${flatCell(r.d, h0open)}</td><td>${terrCell(r.d)}</td></tr>`).join("") +
-    `<tr><td>${tt("Polar night / no direct sun")}</td><td>${pick(flatPeriods, true)}</td><td>${pick(openPeriods, true)}</td><td>${pick(tPeriods, true)}</td></tr>
-     <tr><td>${tt("Midnight sun / sun all night")}</td><td>${pick(flatPeriods, false)}</td><td>${pick(openPeriods, false)}</td><td>${pick(tPeriods, false)}</td></tr>
+    `<tr><td>${tt("Polar night / no direct sunshine")}</td><td>${pick(flatPeriods, true)}</td><td>${pick(openPeriods, true)}</td><td>${pick(tPeriods, true)}</td></tr>
+     <tr><td>${tt("Midnight sun / continuous direct sunshine")}</td><td>${pick(flatPeriods, false)}</td><td>${pick(openPeriods, false)}</td><td>${pick(tPeriods, false)}</td></tr>
     </tbody></table></div>
     <div class="small">${tt("hzcmp_note", { g })}</div>`;
 }
@@ -2203,7 +2203,7 @@ function drawSunChart(lat, lon, year, h0, periods, ty = null) {
   periods.forEach(p => {
     const a = Math.max(p.start, y0d), b = Math.min(p.end + DAY, y1d);
     // compact: name and length only (the dates are in the table and the tooltip)
-    const label = C ? `${tt(p.type === "No direct sun" ? "No direct sun (terrain)" : p.type === "Sun all night" ? "Sun all night (terrain)" : p.type).replace(/ \(.*\)$/, "")}\n${p.days} ${tt("days_word")}`
+    const label = C ? `${tt(p.type === "No direct sun" ? "No direct sunshine (terrain)" : p.type === "Sun all night" ? "Continuous direct sunshine (terrain)" : p.type).replace(/ \(.*\)$/, "")}\n${p.days} ${tt("days_word")}`
                     : `${periodLabel(p.type, tz)}\n${fmtDM(p.start)} – ${fmtDM(p.end)}\n(${p.days} ${tt("days_word")})`;
     const sz = boxSize(label, FS);
     let x = a <= y0d ? X(a) + 4 : b >= y1d ? X(b) - sz.w - 4 : (X(a) + X(b)) / 2 - sz.w / 2;
@@ -2311,8 +2311,8 @@ function drawSunChart(lat, lon, year, h0, periods, ty = null) {
 // One day's sunrise/sunset summary for the tooltips. A day can have a sunrise
 // without a sunset (or the reverse) when polar night or midnight sun starts or ends.
 const POLAR_TEXT = { "Midnight sun": "Midnight sun: the sun doesn't set", "Polar night": "Polar night: the sun doesn't rise",
-                     "No direct sun": "No direct sun: it stays behind the terrain",
-                     "Sun all night": "The sun stays above the terrain all night" };
+                     "No direct sun": "No direct sunshine: the sun stays behind the terrain",
+                     "Sun all night": "Continuous direct sunshine: the sun stays above the terrain all day and night" };
 function dayInfoHTML(r, polar, ty) {
   const R = isFinite(r.rise), S = isFinite(r.set), k = t => `<span class="k">${tt(t)}</span>`;
   let h;
@@ -2757,10 +2757,10 @@ $("dlcsv").onclick = () => {
     let status = flatStatus;
     if (ty) {
       const tr = ty.map.get(r.d);
-      status = !tr ? "" : tr.noSun ? "no_direct_sun" : tr.midSun ? "sun_all_night" : "direct_sun_part_of_day";
+      status = !tr ? "" : tr.noSun ? "no_direct_sunshine" : tr.midSun ? "continuous_direct_sunshine" : "direct_sunshine_part_of_day";
     }
     const len = isFinite(r.riseUTC) && isFinite(r.setUTC) ? Math.round((r.setUTC - r.riseUTC) / 60000)
-      : ["polar_night", "no_direct_sun"].includes(status) ? 0 : ["midnight_sun", "sun_all_night"].includes(status) ? 1440 : "";
+      : ["polar_night", "no_direct_sunshine"].includes(status) ? 0 : ["midnight_sun", "continuous_direct_sunshine"].includes(status) ? 1440 : "";
     const row = [new Date(r.d).toISOString().slice(0, 10), lt(r.riseUTC), lt(r.setUTC), lt(st.noon), status, len];
     if (ty) row.push(isFinite(r.sunMin) ? Math.round(r.sunMin) : "", r.gaps || 0);
     if (ty) row.splice(4, 0, lt(st.rise), lt(st.set), flatStatus);

@@ -3,9 +3,14 @@
 ## 1.1.0 — 21 December 2026
 
 ### Real terrain view
-- The results over the real terrain now lead the summary and the period table; the flat
-  sea-level figures follow, marked "for comparison". (On Saana the summary used to start with
-  the flat 41 days of polar night, which made it look as if the terrain was ignored.)
+- Two phenomena, named apart: the **astronomical** polar night and midnight sun (over a flat
+  horizon), and **direct sunshine over the local terrain** ("no direct sunshine",
+  "continuous direct sunshine"). Mountains can block direct sunshine even when the sun is
+  above the astronomical horizon. Kilpisjärvi 2026: midnight sun 63 days, continuous direct
+  sunshine over the local terrain 0 days. The summary shows both as labelled groups; the
+  period table, chart labels, tooltips, the three-horizon table and the CSV use the same names
+  (CSV statuses `no_direct_sunshine`, `continuous_direct_sunshine`,
+  `direct_sunshine_part_of_day`).
 - New table **Three horizons compared**: the equinoxes, solstices and today, and the polar
   night / midnight sun periods, side by side for a flat sea-level horizon, an open horizon at
   the observer's height, and the real terrain.

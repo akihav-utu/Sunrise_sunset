@@ -82,7 +82,10 @@ or download `index.html` and open it in a browser.
   edge, raised by atmospheric refraction, clears that horizon. Each day is scanned in
   2-minute steps and every stretch of direct sun is kept: the app reports the first and last
   direct sun, the total time of direct sun, how many times a peak hides it in between, and
-  counts "sun all night" only when the sun is never behind the terrain all day.
+  counts "continuous direct sunshine" only when the sun is never behind the terrain all day.
+  The app keeps two phenomena apart: the astronomical polar night and midnight sun (over a
+  flat horizon) and direct sunshine over the local terrain. In Kilpisjärvi village, 2026, the
+  midnight sun lasts 63 days but continuous direct sunshine over the local terrain 0 days.
   Terrain closer than about two tile cells (≈150 m) is not resolved by the data and is
   skipped; from high observers the horizon is traced beyond the sea-horizon distance, up to
   400 km; on a summit the observer stands at least as high as the highest nearby cell, and
